@@ -89,7 +89,9 @@ def run_cpu_probe(*, seed: int = 17, strength: float = 1.0, position: int = 2) -
         calls = 0
         hidden_changed = False
 
-        def insert_patch(module: nn.Module, inputs: tuple[torch.Tensor, ...], output: torch.Tensor) -> torch.Tensor:
+        def insert_patch(
+            module: nn.Module, inputs: tuple[torch.Tensor, ...], output: torch.Tensor
+        ) -> torch.Tensor:
             nonlocal calls, hidden_changed
             calls += 1
             altered = output.clone()

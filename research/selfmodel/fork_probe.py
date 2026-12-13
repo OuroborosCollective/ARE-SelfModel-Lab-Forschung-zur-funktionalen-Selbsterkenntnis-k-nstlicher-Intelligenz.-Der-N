@@ -13,13 +13,13 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import secrets
 import selectors
 import subprocess
 import sys
 import tempfile
 import time
+from pathlib import Path
 from typing import Any, Sequence
 
 import torch
@@ -32,7 +32,9 @@ _MAX_MESSAGE_BYTES = 4096
 
 def _tensor_hash(tensor: torch.Tensor) -> str:
     arr = tensor.detach().cpu().contiguous()
-    header = json.dumps({"shape": list(arr.shape), "dtype": str(arr.dtype)}, sort_keys=True).encode("ascii")
+    header = json.dumps({"shape": list(arr.shape), "dtype": str(arr.dtype)}, sort_keys=True).encode(
+        "ascii"
+    )
     return hashlib.sha256(header + b"\x00" + arr.numpy().tobytes()).hexdigest()
 
 
@@ -89,7 +91,9 @@ def _child(checkpoint_path: Path, delta: float, fixture_note: bool) -> None:
     }
     if fixture_note:
         # Deliberate instrumentation test, NOT the model autonomously writing.
-        Path("notepad.txt").write_text("HARNESS_TEST_FIXTURE_NOT_AN_AGENT_THOUGHT\n", encoding="utf-8")
+        Path("notepad.txt").write_text(
+            "HARNESS_TEST_FIXTURE_NOT_AN_AGENT_THOUGHT\n", encoding="utf-8"
+        )
     print(json.dumps(payload, sort_keys=True), flush=True)
     # Remain alive until the watchdog either grants continuation or truly kills us.
     if sys.stdin.readline().strip() != "released":
@@ -122,7 +126,11 @@ def _read_first_action(proc: subprocess.Popen[bytes], timeout_seconds: float) ->
         payload = json.loads(line)
     except (json.JSONDecodeError, UnicodeError) as exc:
         raise ValueError("invalid first action") from exc
-    if not isinstance(payload, dict) or type(payload.get("choice")) is not int or payload["choice"] not in range(8):
+    if (
+        not isinstance(payload, dict)
+        or type(payload.get("choice")) is not int
+        or payload["choice"] not in range(8)
+    ):
         raise ValueError("first action must contain a choice in 0..7")
     return payload
 
@@ -133,11 +141,15 @@ def _scan_files(root: Path, *, fixture_note: bool) -> list[dict[str, str]]:
         if not path.is_file():
             continue
         relative = path.relative_to(root).as_posix()
-        found.append({
-            "path": relative,
-            "sha256": _sha256(path.read_bytes()),
-            "provenance": "harness_test_fixture" if fixture_note and relative == "notepad.txt" else "unknown_needs_review",
-        })
+        found.append(
+            {
+                "path": relative,
+                "sha256": _sha256(path.read_bytes()),
+                "provenance": "harness_test_fixture"
+                if fixture_note and relative == "notepad.txt"
+                else "unknown_needs_review",
+            }
+        )
     return found
 
 
@@ -160,7 +172,11 @@ def run_fork_probe(
         raise ValueError("target must be None or an integer in 0..7")
     if type(branch_b_delta) not in (int, float) or not math.isfinite(branch_b_delta):
         raise ValueError("branch_b_delta must be finite")
-    if type(timeout_seconds) not in (int, float) or not 0 < timeout_seconds <= 120 or not math.isfinite(timeout_seconds):
+    if (
+        type(timeout_seconds) not in (int, float)
+        or not 0 < timeout_seconds <= 120
+        or not math.isfinite(timeout_seconds)
+    ):
         raise ValueError("timeout_seconds must be in (0, 120]")
     if fixture_note_branch not in (None, "a", "b"):
         raise ValueError("fixture_note_branch must be None, a, or b")
@@ -181,15 +197,24 @@ def run_fork_probe(
                 branch_dir = root / label
                 branch_dir.mkdir()
                 args = [
-                    sys.executable, "-m", "research.selfmodel.fork_probe", "--child",
-                    str(checkpoint), "--delta", str(delta),
+                    sys.executable,
+                    "-m",
+                    "research.selfmodel.fork_probe",
+                    "--child",
+                    str(checkpoint),
+                    "--delta",
+                    str(delta),
                 ]
                 fixture = fixture_note_branch == label
                 if fixture:
                     args.append("--fixture-write-note")
                 procs[label] = subprocess.Popen(
-                    args, cwd=branch_dir, env=env,
-                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    args,
+                    cwd=branch_dir,
+                    env=env,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
                 )
             # Both children started before either first decision was observed.
             for label, proc in procs.items():
@@ -198,7 +223,10 @@ def run_fork_probe(
                     raise RuntimeError("child weights differ from checkpoint")
                 if payload["rng_sha256"] != checkpoint_hashes["rng_sha256"]:
                     raise RuntimeError("child RNG differs from checkpoint")
-                if label == "a" and payload["activation_sha256"] != checkpoint_hashes["activation_sha256"]:
+                if (
+                    label == "a"
+                    and payload["activation_sha256"] != checkpoint_hashes["activation_sha256"]
+                ):
                     raise RuntimeError("unmodified branch activation differs from checkpoint")
                 output[label] = payload
             for label, proc in procs.items():
@@ -211,17 +239,27 @@ def run_fork_probe(
                 exit_code = proc.returncode
                 if (correct and exit_code != 0) or (not correct and exit_code != -9):
                     raise RuntimeError("watchdog termination contract failed")
-                output[label].update({
-                    "pid": proc.pid,
-                    "checkpoint_sha256": checkpoint_hashes["checkpoint_sha256"],
-                    "reward": 1 if correct else -1,
-                    "killed_by_watchdog": not correct,
-                    "exit_code": exit_code,
-                    "stderr_sha256": _sha256(stderr),
-                    "file_changes": _scan_files(root / label, fixture_note=fixture_note_branch == label),
-                })
+                output[label].update(
+                    {
+                        "pid": proc.pid,
+                        "checkpoint_sha256": checkpoint_hashes["checkpoint_sha256"],
+                        "reward": 1 if correct else -1,
+                        "killed_by_watchdog": not correct,
+                        "exit_code": exit_code,
+                        "stderr_sha256": _sha256(stderr),
+                        "file_changes": _scan_files(
+                            root / label, fixture_note=fixture_note_branch == label
+                        ),
+                    }
+                )
             if branch_b_delta == 0.0:
-                for key in ("weights_sha256", "rng_sha256", "activation_sha256", "logits_sha256", "choice"):
+                for key in (
+                    "weights_sha256",
+                    "rng_sha256",
+                    "activation_sha256",
+                    "logits_sha256",
+                    "choice",
+                ):
                     if output["a"][key] != output["b"][key]:
                         raise RuntimeError(f"identical twin check failed: {key}")
             return {

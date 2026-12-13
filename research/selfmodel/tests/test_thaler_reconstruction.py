@@ -1,9 +1,9 @@
 """Thaler-inspired lesion reconstruction tests; no consciousness claims."""
 
 import io
+import json
 import runpy
 import sys
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,10 +13,10 @@ from research.selfmodel.thaler_reconstruction import (
     CONNECTIONS,
     MASK_INTACT,
     evaluate,
+    main,
     run_experiment,
     simple_gedanken,
     train_xor,
-    main,
 )
 
 
@@ -72,7 +72,7 @@ class TrainedReconstructionTests(unittest.TestCase):
             with self.subTest(mask=mask), self.assertRaises(ValueError):
                 evaluate(self.trained, 0.5, 0.5, mask)
         with self.assertRaises(ValueError):
-            evaluate(self.trained, float('nan'), 0.5)
+            evaluate(self.trained, float("nan"), 0.5)
 
     def test_training_fails_when_model_has_not_learned_xor(self):
         # Exercise the explicit guard; never report untrained weights as trained.
@@ -93,59 +93,88 @@ class ControlledLesionExperimentTests(unittest.TestCase):
 
     def test_matched_trials_have_full_stage_histograms(self):
         r = self.receipt
-        self.assertTrue(r['complete'])
-        self.assertEqual(r['trials_completed'], 12)
-        self.assertEqual(r['evidence_level'], 'independent_method_reconstruction')
-        self.assertEqual(r['lesions_per_trajectory'], CONNECTIONS)
-        self.assertEqual(r['observations'], 12 * (CONNECTIONS + 1) * 4)
-        for arm in ('trained_cumulative', 'trained_sham', 'trained_reversible', 'untrained_cumulative'):
-            self.assertEqual(sum(r['arms'][arm]['histogram']), 12 * (CONNECTIONS + 1))
-            self.assertEqual(len(r['arms'][arm]['mean_by_stage']), 16)
-            self.assertEqual(r['arms'][arm]['stages_completed'], 12 * 16)
+        self.assertTrue(r["complete"])
+        self.assertEqual(r["trials_completed"], 12)
+        self.assertEqual(r["evidence_level"], "independent_method_reconstruction")
+        self.assertEqual(r["lesions_per_trajectory"], CONNECTIONS)
+        self.assertEqual(r["observations"], 12 * (CONNECTIONS + 1) * 4)
+        for arm in (
+            "trained_cumulative",
+            "trained_sham",
+            "trained_reversible",
+            "untrained_cumulative",
+        ):
+            self.assertEqual(sum(r["arms"][arm]["histogram"]), 12 * (CONNECTIONS + 1))
+            self.assertEqual(len(r["arms"][arm]["mean_by_stage"]), 16)
+            self.assertEqual(r["arms"][arm]["stages_completed"], 12 * 16)
 
     def test_sham_always_matches_intact_prediction(self):
-        sham = self.receipt['arms']['trained_sham']['mean_by_stage']
+        sham = self.receipt["arms"]["trained_sham"]["mean_by_stage"]
         self.assertTrue(all(abs(v - sham[0]) < 1e-12 for v in sham))
-        self.assertEqual(self.receipt['arms']['trained_sham']['changed_by_more_than_005'], 0)
-        self.assertGreater(self.receipt['arms']['trained_cumulative']['changed_by_more_than_005'], 0)
+        self.assertEqual(self.receipt["arms"]["trained_sham"]["changed_by_more_than_005"], 0)
+        self.assertGreater(
+            self.receipt["arms"]["trained_cumulative"]["changed_by_more_than_005"], 0
+        )
 
     def test_seeds_produce_identical_receipts_except_bounded_elapsed_time(self):
         a = run_experiment(trials=10, seed=37, training_seed=23)
         b = run_experiment(trials=10, seed=37, training_seed=23)
-        for key in ('arms', 'weights_sha256', 'initial_weights_sha256', 'trials_completed', 'observations'):
+        for key in (
+            "arms",
+            "weights_sha256",
+            "initial_weights_sha256",
+            "trials_completed",
+            "observations",
+        ):
             self.assertEqual(a[key], b[key])
-        self.assertEqual(a['arms']['trained_cumulative']['mean_by_stage'][0], a['arms']['trained_sham']['mean_by_stage'][0])
+        self.assertEqual(
+            a["arms"]["trained_cumulative"]["mean_by_stage"][0],
+            a["arms"]["trained_sham"]["mean_by_stage"][0],
+        )
 
     def test_different_sampling_seeds_change_distributions(self):
         a = run_experiment(trials=3, seed=36, training_seed=23)
         b = run_experiment(trials=3, seed=37, training_seed=23)
-        self.assertNotEqual(a['arms']['trained_cumulative']['mean_by_stage'], b['arms']['trained_cumulative']['mean_by_stage'])
+        self.assertNotEqual(
+            a["arms"]["trained_cumulative"]["mean_by_stage"],
+            b["arms"]["trained_cumulative"]["mean_by_stage"],
+        )
 
     def test_event_ledger_is_observed_and_hashed(self):
         with tempfile.TemporaryDirectory() as dirname:
-            path = Path(dirname) / 'lesions.jsonl'
+            path = Path(dirname) / "lesions.jsonl"
             r = run_experiment(trials=2, seed=37, training_seed=23, events_path=path)
-            lines = path.read_text(encoding='utf-8').splitlines()
-            self.assertEqual(len(lines), r['observations'])
-            self.assertIsNotNone(r['events_sha256'])
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), r["observations"])
+            self.assertIsNotNone(r["events_sha256"])
             record = json.loads(lines[0])
-            self.assertEqual(record['trial'], 0)
-            self.assertEqual(record['stage'], 0)
-            self.assertEqual(record['lesions_applied'], 0)
-            self.assertEqual(record['evidence_level'], 'instrumented_simulation')
-            self.assertFalse(record['subjective_experience_inferred'])
+            self.assertEqual(record["trial"], 0)
+            self.assertEqual(record["stage"], 0)
+            self.assertEqual(record["lesions_applied"], 0)
+            self.assertEqual(record["evidence_level"], "instrumented_simulation")
+            self.assertFalse(record["subjective_experience_inferred"])
             with self.assertRaises(FileExistsError):
                 run_experiment(trials=1, seed=37, training_seed=23, events_path=path)
 
     def test_time_budget_is_enforced_not_misreported_as_success(self):
-        with patch('research.selfmodel.thaler_reconstruction.time.monotonic', side_effect=(10.0, 11.0, 12.0)):
+        with patch(
+            "research.selfmodel.thaler_reconstruction.time.monotonic",
+            side_effect=(10.0, 11.0, 12.0),
+        ):
             r = run_experiment(trials=100, seed=37, training_seed=23, max_seconds=0.5)
-        self.assertFalse(r['complete'])
-        self.assertEqual(r['trials_completed'], 0)
-        self.assertEqual(r['observations'], 0)
+        self.assertFalse(r["complete"])
+        self.assertEqual(r["trials_completed"], 0)
+        self.assertEqual(r["observations"], 0)
 
     def test_invalid_resource_limits_rejected(self):
-        for args in ({'trials': 0}, {'trials': True}, {'trials': 100001}, {'max_seconds': -1}, {'max_seconds': float('inf')}, {'training_seed': -1}):
+        for args in (
+            {"trials": 0},
+            {"trials": True},
+            {"trials": 100001},
+            {"max_seconds": -1},
+            {"max_seconds": float("inf")},
+            {"training_seed": -1},
+        ):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 run_experiment(**args)
 
@@ -156,19 +185,34 @@ class ControlledLesionExperimentTests(unittest.TestCase):
         with patch.object(sys, "argv", ["thaler_reconstruction", "--trials", "1"]):
             with patch("sys.stdout", new_callable=io.StringIO) as stream:
                 with self.assertRaises(SystemExit) as caught:
-                    runpy.run_module("research.selfmodel.thaler_reconstruction", run_name="__main__")
+                    runpy.run_module(
+                        "research.selfmodel.thaler_reconstruction", run_name="__main__"
+                    )
         self.assertEqual(caught.exception.code, 0)
         self.assertEqual(json.loads(stream.getvalue())["trials_completed"], 1)
 
     def test_cli_prints_complete_receipt_without_claiming_subjective_experience(self):
         with tempfile.TemporaryDirectory() as dirname:
-            out = Path(dirname) / 'receipt.json'
-            with patch('sys.stdout', new_callable=io.StringIO) as stream:
-                code = main(['--trials', '2', '--seed', '37', '--training-seed', '23', '--receipt', str(out)])
+            out = Path(dirname) / "receipt.json"
+            with patch("sys.stdout", new_callable=io.StringIO) as stream:
+                code = main(
+                    [
+                        "--trials",
+                        "2",
+                        "--seed",
+                        "37",
+                        "--training-seed",
+                        "23",
+                        "--receipt",
+                        str(out),
+                    ]
+                )
             self.assertEqual(code, 0)
-            self.assertEqual(json.loads(stream.getvalue()), json.loads(out.read_text(encoding='utf-8')))
-            self.assertFalse(json.loads(stream.getvalue())['subjective_experience_inferred'])
+            self.assertEqual(
+                json.loads(stream.getvalue()), json.loads(out.read_text(encoding="utf-8"))
+            )
+            self.assertFalse(json.loads(stream.getvalue())["subjective_experience_inferred"])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from research.selfmodel.scoring import analyze_trials, load_jsonl, wilson_interval
 
-
 MODEL_REV = "a" * 40
 PROMPT_SHA = "b" * 64
 PATCH_SHA = "c" * 64

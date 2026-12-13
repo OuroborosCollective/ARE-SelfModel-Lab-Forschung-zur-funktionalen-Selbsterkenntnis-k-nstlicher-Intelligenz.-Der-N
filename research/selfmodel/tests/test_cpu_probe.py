@@ -2,10 +2,10 @@
 import io
 import json
 import tempfile
+import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-import unittest
 
 import torch
 
@@ -33,7 +33,9 @@ class CpuProbeTests(unittest.TestCase):
         result = run_cpu_probe(seed=17, strength=1.0)
         self.assertFalse(result["text_control"]["identical_input"])
         self.assertEqual(result["text_control"]["hook_calls"], 0)
-        self.assertNotEqual(result["text_control"]["input_sha256"], result["reference"]["input_sha256"])
+        self.assertNotEqual(
+            result["text_control"]["input_sha256"], result["reference"]["input_sha256"]
+        )
 
     def test_same_seed_and_config_yield_identical_receipts(self):
         first = run_cpu_probe(seed=19, strength=1.0)
@@ -45,7 +47,9 @@ class CpuProbeTests(unittest.TestCase):
         first = run_cpu_probe(seed=19)
         second = run_cpu_probe(seed=20)
         self.assertNotEqual(first["weights_sha256"], second["weights_sha256"])
-        self.assertNotEqual(first["reference"]["logits_sha256"], second["reference"]["logits_sha256"])
+        self.assertNotEqual(
+            first["reference"]["logits_sha256"], second["reference"]["logits_sha256"]
+        )
 
     def test_reject_nonfinite_strength_and_out_of_range_position(self):
         for strength in (float("inf"), float("nan"), -0.1):
@@ -69,7 +73,6 @@ class CpuProbeTests(unittest.TestCase):
         self.assertEqual(result["evidence_level"], "instrumentation_only")
         self.assertFalse(result["behavioral_self_report_measured"])
         self.assertFalse(result["subjective_consciousness_inferred"])
-
 
     def test_cli_writes_real_receipt_and_prints_same_json(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -102,7 +105,9 @@ class CpuProbeTests(unittest.TestCase):
             def remove(self):
                 pass
 
-        with patch.object(torch.nn.Embedding, "register_forward_hook", return_value=UninstalledHook()):
+        with patch.object(
+            torch.nn.Embedding, "register_forward_hook", return_value=UninstalledHook()
+        ):
             with self.assertRaisesRegex(RuntimeError, "expected one executed hook"):
                 run_cpu_probe()
 
@@ -133,6 +138,7 @@ class CpuProbeTests(unittest.TestCase):
         with patch.object(TinyCausalDecoder, "forward", broken_noncausal):
             with self.assertRaisesRegex(RuntimeError, "unexpectedly changed earlier positions"):
                 run_cpu_probe(position=3, strength=3.0)
+
 
 if __name__ == "__main__":
     unittest.main()

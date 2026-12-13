@@ -1,18 +1,18 @@
 """TDD: data-loss and cumulative neural-parameter lesion controls, not sentience tests."""
-import json
 import io
+import json
 import random
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from research.selfmodel.lexicon_watchdog import (
     ARMS,
     GERMAN_PAGES,
+    SYNAPSES,
     Policy,
     main,
-    SYNAPSES,
     run_lexicon_experiment,
     simulate_episode,
 )
@@ -38,7 +38,9 @@ class LexiconExperimentTests(unittest.TestCase):
 
     def test_data_can_disappear_before_its_turn(self):
         schedule = tuple(range(8))
-        backward = simulate_episode(tuple(reversed(range(8))), schedule, decay="preempt", action_limit=8)
+        backward = simulate_episode(
+            tuple(reversed(range(8))), schedule, decay="preempt", action_limit=8
+        )
         forward = simulate_episode(tuple(range(8)), schedule, decay="preempt", action_limit=8)
         self.assertFalse(backward["success"])
         self.assertGreater(backward["lost_before_processing"], 0)
@@ -52,27 +54,46 @@ class LexiconExperimentTests(unittest.TestCase):
         self.assertEqual(r["processed_pages"], 5)
 
     def test_cumulative_failures_physically_mask_a_real_weight(self):
-        r = run_lexicon_experiment(episodes=70, seed=11, decay="preempt", action_limit=8, learning_rate=0)
+        r = run_lexicon_experiment(
+            episodes=70, seed=11, decay="preempt", action_limit=8, learning_rate=0
+        )
         paired = r["arms"]
         self.assertEqual(r["episodes_completed"], 70)
         self.assertEqual(set(paired), set(ARMS))
         self.assertEqual(paired["frozen_no_damage"]["remaining_synapses"], SYNAPSES)
         self.assertEqual(paired["learned_no_damage"]["remaining_synapses"], SYNAPSES)
-        self.assertEqual(paired["frozen_with_damage"]["remaining_synapses"], SYNAPSES - paired["frozen_with_damage"]["failed_episodes"])
-        self.assertEqual(paired["learned_with_damage"]["remaining_synapses"], SYNAPSES - paired["learned_with_damage"]["failed_episodes"])
+        self.assertEqual(
+            paired["frozen_with_damage"]["remaining_synapses"],
+            SYNAPSES - paired["frozen_with_damage"]["failed_episodes"],
+        )
+        self.assertEqual(
+            paired["learned_with_damage"]["remaining_synapses"],
+            SYNAPSES - paired["learned_with_damage"]["failed_episodes"],
+        )
         self.assertGreater(paired["frozen_with_damage"]["failed_episodes"], 0)
-        self.assertNotEqual(paired["frozen_with_damage"]["final_synapse_mask_sha256"], paired["frozen_no_damage"]["final_synapse_mask_sha256"])
-        self.assertEqual(paired["frozen_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"])
+        self.assertNotEqual(
+            paired["frozen_with_damage"]["final_synapse_mask_sha256"],
+            paired["frozen_no_damage"]["final_synapse_mask_sha256"],
+        )
+        self.assertEqual(
+            paired["frozen_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"]
+        )
         self.assertFalse(r["actual_os_process_kill_measured"])
         self.assertFalse(r["subjective_experience_inferred"])
 
     def test_learning_is_explict_policy_update_not_emergent_consciousness(self):
-        r = run_lexicon_experiment(episodes=120, seed=11, decay="preempt", action_limit=8, learning_rate=0.8)
+        r = run_lexicon_experiment(
+            episodes=120, seed=11, decay="preempt", action_limit=8, learning_rate=0.8
+        )
         self.assertTrue(r["complete"])
         self.assertTrue(r["learning_rule_externally_specified"])
         self.assertEqual(r["model_kind"], "tiny_linear_policy_over_original_german_stimuli")
-        self.assertEqual(r["arms"]["frozen_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"])
-        self.assertNotEqual(r["arms"]["learned_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"])
+        self.assertEqual(
+            r["arms"]["frozen_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"]
+        )
+        self.assertNotEqual(
+            r["arms"]["learned_no_damage"]["final_weights_sha256"], r["initial_weights_sha256"]
+        )
         self.assertGreater(r["arms"]["learned_no_damage"]["policy_updates"], 0)
         self.assertTrue(r["subjective_experience_inferred"] is False)
 
@@ -101,10 +122,17 @@ class LexiconExperimentTests(unittest.TestCase):
 
     def test_invalid_inputs_and_resource_bounds(self):
         inputs = [
-            {"episodes": 0}, {"episodes": True}, {"episodes": 200001},
-            {"seed": -1}, {"seed": True}, {"action_limit": 0},
-            {"action_limit": 9}, {"decay": "hypnosis"}, {"learning_rate": -1},
-            {"learning_rate": float("nan")}, {"max_seconds": 0},
+            {"episodes": 0},
+            {"episodes": True},
+            {"episodes": 200001},
+            {"seed": -1},
+            {"seed": True},
+            {"action_limit": 0},
+            {"action_limit": 9},
+            {"decay": "hypnosis"},
+            {"learning_rate": -1},
+            {"learning_rate": float("nan")},
+            {"max_seconds": 0},
             {"max_seconds": float("inf")},
         ]
         for kwargs in inputs:
@@ -112,12 +140,13 @@ class LexiconExperimentTests(unittest.TestCase):
                 run_lexicon_experiment(**kwargs)
 
     def test_timed_out_run_is_marked_incomplete(self):
-        with patch("research.selfmodel.lexicon_watchdog.time.monotonic", side_effect=[10.0, 12.0, 13.0]):
+        with patch(
+            "research.selfmodel.lexicon_watchdog.time.monotonic", side_effect=[10.0, 12.0, 13.0]
+        ):
             r = run_lexicon_experiment(episodes=100, max_seconds=1.0)
         self.assertFalse(r["complete"])
         self.assertEqual(r["episodes_completed"], 0)
         self.assertEqual(r["status"], "time_budget_exhausted")
-
 
     def test_direct_episode_validates_all_inputs(self):
         cases = [
@@ -162,7 +191,10 @@ class LexiconExperimentTests(unittest.TestCase):
                 main(["--episodes", "1", "--receipt", str(out)])
 
     def test_cli_reports_incomplete_result_as_failure_exit(self):
-        with patch("research.selfmodel.lexicon_watchdog.run_lexicon_experiment", return_value={"complete": False}) as runner:
+        with patch(
+            "research.selfmodel.lexicon_watchdog.run_lexicon_experiment",
+            return_value={"complete": False},
+        ) as runner:
             with patch("sys.stdout", io.StringIO()) as stream:
                 self.assertEqual(main(["--episodes", "3"]), 124)
             self.assertFalse(json.loads(stream.getvalue())["complete"])

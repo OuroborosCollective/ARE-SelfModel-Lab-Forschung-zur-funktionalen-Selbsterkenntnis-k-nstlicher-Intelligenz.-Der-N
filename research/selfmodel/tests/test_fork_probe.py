@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from research.selfmodel.fork_probe import run_fork_probe, main
+from research.selfmodel.fork_probe import main, run_fork_probe
 
 
 class ForkProbeTests(unittest.TestCase):
@@ -66,9 +66,14 @@ class ForkProbeTests(unittest.TestCase):
 
     def test_invalid_parameters_fail_before_spawning(self):
         cases = [
-            {"seed": -1}, {"seed": True}, {"seed": 2**63},
-            {"target": 8}, {"target": True}, {"target": -1},
-            {"branch_b_delta": float("nan")}, {"branch_b_delta": float("inf")},
+            {"seed": -1},
+            {"seed": True},
+            {"seed": 2**63},
+            {"target": 8},
+            {"target": True},
+            {"target": -1},
+            {"branch_b_delta": float("nan")},
+            {"branch_b_delta": float("inf")},
             {"fixture_note_branch": "unknown"},
             {"timeout_seconds": 0},
         ]
@@ -79,6 +84,7 @@ class ForkProbeTests(unittest.TestCase):
     def test_cli_writes_same_receipt_as_stdout(self):
         from contextlib import redirect_stdout
         from io import StringIO
+
         with tempfile.TemporaryDirectory() as dirname:
             output = Path(dirname) / "receipt.json"
             stream = StringIO()
