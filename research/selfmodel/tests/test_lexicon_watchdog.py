@@ -179,6 +179,16 @@ class LexiconExperimentTests(unittest.TestCase):
             with self.subTest(weights_length=len(weights)), self.assertRaises(ValueError):
                 Policy(weights)
 
+    def test_cli_refuses_existing_receipt_before_running_experiment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / "receipt.json"
+            out.write_text("preserve", encoding="utf-8")
+            with patch("research.selfmodel.lexicon_watchdog.run_lexicon_experiment") as experiment:
+                with self.assertRaises(FileExistsError):
+                    main(["--receipt", str(out)])
+            experiment.assert_not_called()
+            self.assertEqual(out.read_text(encoding="utf-8"), "preserve")
+
     def test_cli_emits_receipt_and_rejects_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "receipt.json"

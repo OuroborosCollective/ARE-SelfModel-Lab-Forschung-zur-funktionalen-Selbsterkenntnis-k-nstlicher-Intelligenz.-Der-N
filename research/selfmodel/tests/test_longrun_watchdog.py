@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from research.selfmodel.longrun_watchdog import main, run_duration_experiment
 
@@ -100,6 +101,18 @@ class LongrunWatchdogTests(unittest.TestCase):
         self.assertEqual(result["status"], "episode_cap_reached")
         self.assertFalse(result["duration_completed"])
         self.assertEqual(result["episodes_completed"], 8)
+
+    def test_final_sample_marks_duration_elapsed_after_last_episode(self):
+        clock_samples = iter((0.0, 0.5, 1.1))
+        result = run_duration_experiment(
+            duration_seconds=1.0,
+            max_episodes=1,
+            progress_seconds=1.0,
+            clock=lambda: next(clock_samples),
+        )
+        self.assertEqual(result["episodes_completed"], 1)
+        self.assertEqual(result["status"], "duration_elapsed")
+        self.assertTrue(result["duration_completed"])
 
     def test_replay_of_same_episodes_is_reproducible(self):
         a = run_duration_experiment(
@@ -222,6 +235,16 @@ class LongrunWatchdogTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(json.loads(stream.getvalue()), json.loads(receipt.read_text()))
             self.assertTrue(json.loads(stream.getvalue())["duration_completed"])
+
+    def test_cli_refuses_existing_receipt_before_timed_work(self):
+        with tempfile.TemporaryDirectory() as folder:
+            receipt = Path(folder) / "receipt.json"
+            receipt.write_text("preserve", encoding="utf-8")
+            with patch("research.selfmodel.longrun_watchdog.run_duration_experiment") as experiment:
+                with self.assertRaises(FileExistsError):
+                    main(["--receipt", str(receipt)])
+            experiment.assert_not_called()
+            self.assertEqual(receipt.read_text(encoding="utf-8"), "preserve")
 
 
 if __name__ == "__main__":

@@ -86,6 +86,23 @@ class ScoringTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "line 2"):
                 load_jsonl(p)
 
+    def test_load_jsonl_splits_only_physical_lf_and_crlf_endings(self):
+        first = trial("line-one", "sham", False, model_id="model\u2028segment\u2029suffix")
+        second = trial("line-two", "text_control", False)
+        with tempfile.TemporaryDirectory() as temp:
+            p = Path(temp) / "trials.jsonl"
+            p.write_text(
+                json.dumps(first, ensure_ascii=False)
+                + "\r\n"
+                + json.dumps(second, ensure_ascii=False)
+                + "\r\n",
+                encoding="utf-8",
+            )
+            rows = load_jsonl(p)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["model_id"], "model\u2028segment\u2029suffix")
+        self.assertEqual(rows[1]["trial_id"], "line-two")
+
     def test_rejects_unexpected_record_field(self):
         with self.assertRaisesRegex(ValueError, "unknown field"):
             analyze_trials([trial("x", "sham", False, unverified_claim="proved consciousness")])

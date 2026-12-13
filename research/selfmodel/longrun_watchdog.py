@@ -188,6 +188,8 @@ def run_duration_experiment(
         elapsed = clock() - start
         if not math.isfinite(elapsed) or elapsed < last_elapsed:
             raise ValueError("nonmonotonic or non-finite experiment clock")
+        if elapsed >= duration:
+            state = "duration_elapsed"
         emit(writer, phase="final", elapsed=elapsed)
 
     return {
@@ -245,20 +247,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--receipt", type=Path)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
-    result = run_duration_experiment(
-        duration_seconds=args.duration_seconds,
-        max_episodes=args.max_episodes,
-        seed=args.seed,
-        damage_every_failures=args.damage_every_failures,
-        progress_seconds=args.progress_seconds,
-        learning_rate=args.learning_rate,
-        progress_path=args.progress,
-        verbose=not args.quiet,
+    receipt_manager = (
+        args.receipt.open("x", encoding="utf-8", newline="\n")
+        if args.receipt is not None
+        else nullcontext(None)
     )
-    rendered = json.dumps(result, ensure_ascii=True, sort_keys=True, indent=2) + "\n"
-    if args.receipt is not None:
-        with args.receipt.open("x", encoding="utf-8", newline="\n") as file:
-            file.write(rendered)
+    with receipt_manager as receipt_file:
+        result = run_duration_experiment(
+            duration_seconds=args.duration_seconds,
+            max_episodes=args.max_episodes,
+            seed=args.seed,
+            damage_every_failures=args.damage_every_failures,
+            progress_seconds=args.progress_seconds,
+            learning_rate=args.learning_rate,
+            progress_path=args.progress,
+            verbose=not args.quiet,
+        )
+        rendered = json.dumps(result, ensure_ascii=True, sort_keys=True, indent=2) + "\n"
+        if receipt_file is not None:
+            receipt_file.write(rendered)
     print(rendered, end="")
     return 0 if result["duration_completed"] else 124
 

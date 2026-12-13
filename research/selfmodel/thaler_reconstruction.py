@@ -95,7 +95,7 @@ def evaluate(network: XORNetwork, x: float, y: float, live_mask: int = MASK_INTA
     return _sigmoid(score)
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=8, typed=True)
 def train_xor(seed: int = 23) -> tuple[XORNetwork, XORNetwork]:
     """Train a real 2-5-1 network by full-batch backprop with fixed Adam settings."""
     if not _seed_valid(seed):
@@ -244,10 +244,11 @@ def run_experiment(
             "stages_completed": counts["stages_completed"],
             "changed_by_more_than_005": counts["changed_by_more_than_005"],
         }
+    complete = completed == trials and elapsed <= max_seconds
     return {
         "schema": "are-selfmodel-thaler-lesions-1",
-        "complete": completed == trials,
-        "status": "complete" if completed == trials else "timeout_incomplete",
+        "complete": complete,
+        "status": "complete" if complete else "timeout_incomplete",
         "evidence_level": "independent_method_reconstruction",
         "historical_weights_known": False,
         "historical_histogram_reproduced": False,

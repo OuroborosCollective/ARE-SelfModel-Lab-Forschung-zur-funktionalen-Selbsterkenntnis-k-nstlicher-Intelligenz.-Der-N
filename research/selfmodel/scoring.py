@@ -134,7 +134,12 @@ def analyze_trials(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
     """Read strict UTF-8 JSONL and surface the first invalid line."""
     rows: list[dict[str, Any]] = []
-    for number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), start=1):
+    lines = Path(path).read_text(encoding="utf-8").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for number, line in enumerate(lines, start=1):
+        if line.endswith("\r"):
+            line = line[:-1]
         if not line.strip():
             raise ValueError(f"line {number}: blank JSONL record")
         try:

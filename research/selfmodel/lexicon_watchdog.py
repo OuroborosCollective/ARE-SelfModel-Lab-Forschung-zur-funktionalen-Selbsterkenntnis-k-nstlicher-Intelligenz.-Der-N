@@ -347,19 +347,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--events", type=Path)
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args(argv)
-    result = run_lexicon_experiment(
-        episodes=args.episodes,
-        seed=args.seed,
-        decay=args.decay,
-        action_limit=args.action_limit,
-        learning_rate=args.learning_rate,
-        max_seconds=args.max_seconds,
-        events_path=args.events,
+    receipt_manager = (
+        args.receipt.open("x", encoding="utf-8", newline="\n")
+        if args.receipt is not None
+        else nullcontext(None)
     )
-    rendered = json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True) + "\n"
-    if args.receipt is not None:
-        with args.receipt.open("x", encoding="utf-8", newline="\n") as file:
-            file.write(rendered)
+    with receipt_manager as receipt_file:
+        result = run_lexicon_experiment(
+            episodes=args.episodes,
+            seed=args.seed,
+            decay=args.decay,
+            action_limit=args.action_limit,
+            learning_rate=args.learning_rate,
+            max_seconds=args.max_seconds,
+            events_path=args.events,
+        )
+        rendered = json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True) + "\n"
+        if receipt_file is not None:
+            receipt_file.write(rendered)
     print(rendered, end="")
     return 0 if result["complete"] else 124
 

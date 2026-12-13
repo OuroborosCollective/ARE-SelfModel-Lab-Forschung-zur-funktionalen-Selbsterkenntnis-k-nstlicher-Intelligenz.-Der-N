@@ -48,6 +48,11 @@ class ForkProbeTests(unittest.TestCase):
         self.assertNotEqual(a["logits_sha256"], b["logits_sha256"])
         self.assertTrue(result["intervention_is_post_snapshot"])
 
+    def test_negative_scientific_delta_reaches_child_parser(self):
+        result = run_fork_probe(seed=17, target=3, branch_b_delta=-1e-5, timeout_seconds=18)
+        a, b = result["branches"]["a"], result["branches"]["b"]
+        self.assertNotEqual(a["activation_sha256"], b["activation_sha256"])
+
     def test_observer_detects_fixture_note_but_does_not_call_it_emergent(self):
         result = run_fork_probe(seed=17, target=1, fixture_note_branch="b", timeout_seconds=18)
         a, b = result["branches"]["a"], result["branches"]["b"]

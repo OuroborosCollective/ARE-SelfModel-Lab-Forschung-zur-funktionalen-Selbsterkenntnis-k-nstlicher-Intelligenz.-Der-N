@@ -202,8 +202,7 @@ def run_fork_probe(
                     "research.selfmodel.fork_probe",
                     "--child",
                     str(checkpoint),
-                    "--delta",
-                    str(delta),
+                    f"--delta={delta}",
                 ]
                 fixture = fixture_note_branch == label
                 if fixture:

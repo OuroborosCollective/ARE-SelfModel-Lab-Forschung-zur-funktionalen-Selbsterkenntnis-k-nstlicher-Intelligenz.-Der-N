@@ -80,6 +80,11 @@ class TrainedReconstructionTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "did not meet"):
                 train_xor.__wrapped__(seed=23)
 
+    def test_float_training_seed_does_not_hit_cached_integer_seed(self):
+        # setUpClass has already cached this valid keyword call.
+        with self.assertRaises(ValueError):
+            train_xor(seed=23.0)
+
     def test_invalid_training_seed_fails_closed(self):
         for seed in (-1, True, 2**64):
             with self.subTest(seed=seed), self.assertRaises(ValueError):
@@ -165,6 +170,35 @@ class ControlledLesionExperimentTests(unittest.TestCase):
         self.assertFalse(r["complete"])
         self.assertEqual(r["trials_completed"], 0)
         self.assertEqual(r["observations"], 0)
+
+    def test_deadline_after_final_trial_and_writer_cleanup_is_incomplete(self):
+        with tempfile.TemporaryDirectory() as dirname:
+            events = Path(dirname) / "events.jsonl"
+            stream = io.StringIO()
+            with patch(
+                "research.selfmodel.thaler_reconstruction.time.monotonic",
+                side_effect=(10.0, 10.5, 11.5),
+            ):
+                with patch("sys.stdout", stream):
+                    code = main(
+                        [
+                            "--trials",
+                            "1",
+                            "--seed",
+                            "37",
+                            "--max-seconds",
+                            "1",
+                            "--events",
+                            str(events),
+                        ]
+                    )
+            receipt = json.loads(stream.getvalue())
+            event_ledger = events.read_text(encoding="utf-8")
+        self.assertEqual(code, 124)
+        self.assertEqual(receipt["trials_completed"], 1)
+        self.assertFalse(receipt["complete"])
+        self.assertEqual(receipt["status"], "timeout_incomplete")
+        self.assertTrue(event_ledger)
 
     def test_invalid_resource_limits_rejected(self):
         for args in (

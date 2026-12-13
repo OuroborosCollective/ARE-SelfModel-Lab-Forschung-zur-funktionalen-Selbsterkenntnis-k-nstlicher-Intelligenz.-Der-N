@@ -47,6 +47,7 @@ jobs:
           print('SMOKE_PASS',r['episodes_completed'],'episodes',r['elapsed_seconds'],'seconds')
           PY
   endurance-hour:
+    needs: test-longrun
     if: github.event_name == 'push' && github.ref == 'refs/heads/research/docs-selfmodel-bootstrap-20261023' && contains(github.event.head_commit.message, '[hour-3600]')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
