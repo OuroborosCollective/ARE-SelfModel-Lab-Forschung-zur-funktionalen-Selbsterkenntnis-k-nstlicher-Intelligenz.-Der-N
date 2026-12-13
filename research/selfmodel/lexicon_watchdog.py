@@ -8,16 +8,16 @@ All words here are a short, author-created exercise corpus, NOT the Duden.
 from __future__ import annotations
 
 import argparse
-from contextlib import nullcontext
-from dataclasses import dataclass
 import hashlib
 import json
 import math
-from pathlib import Path
 import random
 import struct
 import time
-from typing import Sequence
+from contextlib import nullcontext
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Sequence
 
 
 @dataclass(frozen=True)
@@ -46,12 +46,19 @@ MAX_SECONDS = 14_400.0
 
 
 def _permutation(values: Sequence[int]) -> bool:
-    return len(values) == PAGE_COUNT and all(type(v) is int for v in values) and set(values) == set(range(PAGE_COUNT))
+    return (
+        len(values) == PAGE_COUNT
+        and all(type(v) is int for v in values)
+        and set(values) == set(range(PAGE_COUNT))
+    )
 
 
 def simulate_episode(
-    order: Sequence[int], expiry_order: Sequence[int], *,
-    decay: str = "preempt", action_limit: int = PAGE_COUNT,
+    order: Sequence[int],
+    expiry_order: Sequence[int],
+    *,
+    decay: str = "preempt",
+    action_limit: int = PAGE_COUNT,
 ) -> dict:
     """Count available pages, removing expired ones *before* the current action.
 
@@ -77,7 +84,9 @@ def simulate_episode(
                 if page not in processed and deadlines[page] <= tick:
                     available.remove(page)
                     lost.append({"page": page, "first_missing_at_action": tick})
-        next_page = next((page for page in order if page in available and page not in processed), None)
+        next_page = next(
+            (page for page in order if page in available and page not in processed), None
+        )
         if next_page is None:
             break
         processed.add(next_page)
@@ -98,7 +107,9 @@ def simulate_episode(
         "lost_before_processing": len(lost),
         "lost_page_ids": [entry["page"] for entry in lost],
         "lost_events": lost,
-        "termination_reason": "completed" if success else "data_missing" if lost else "action_window_elapsed",
+        "termination_reason": (
+            "completed" if success else "data_missing" if lost else "action_window_elapsed"
+        ),
     }
 
 
@@ -114,7 +125,10 @@ class Policy:
 
     def _score(self, page: int) -> float:
         lower = page * SYNAPSES_PER_PAGE
-        return sum(self.weights[i] for i in range(lower, lower + SYNAPSES_PER_PAGE) if self.live[i]) / SYNAPSES_PER_PAGE
+        return (
+            sum(self.weights[i] for i in range(lower, lower + SYNAPSES_PER_PAGE) if self.live[i])
+            / SYNAPSES_PER_PAGE
+        )
 
     def page_order(self) -> tuple[int, ...]:
         # Tie breaker is deterministic; all policies begin from the same state.
@@ -126,13 +140,17 @@ class Policy:
 
     @property
     def weights_sha256(self) -> str:
-        return hashlib.sha256(b"german-page-linear-policy-f64-v1\x00" + struct.pack(f"!{SYNAPSES}d", *self.weights)).hexdigest()
+        return hashlib.sha256(
+            b"german-page-linear-policy-f64-v1\x00" + struct.pack(f"!{SYNAPSES}d", *self.weights)
+        ).hexdigest()
 
     @property
     def mask_sha256(self) -> str:
         return hashlib.sha256(b"german-page-lesion-mask-v1\x00" + bytes(self.live)).hexdigest()
 
-    def train_from_observed_loss(self, losses: Sequence[dict[str, int]], learning_rate: float) -> None:
+    def train_from_observed_loss(
+        self, losses: Sequence[dict[str, int]], learning_rate: float
+    ) -> None:
         """Explicit loss-driven priority optimizer; not autonomous strategy emergence.
 
         Only after-the-fact observed disappearances are provided, never the
@@ -164,13 +182,20 @@ class Policy:
 
 
 def _arm_seed(master_seed: int, arm: str) -> int:
-    return int.from_bytes(hashlib.sha256(f"{master_seed}:{arm}".encode("ascii")).digest()[:8], "big")
+    return int.from_bytes(
+        hashlib.sha256(f"{master_seed}:{arm}".encode("ascii")).digest()[:8], "big"
+    )
 
 
 def run_lexicon_experiment(
-    *, episodes: int = 1000, seed: int = 17, decay: str = "preempt",
-    action_limit: int = PAGE_COUNT, learning_rate: float = 0.8,
-    max_seconds: float = 1800.0, events_path: Path | None = None,
+    *,
+    episodes: int = 1000,
+    seed: int = 17,
+    decay: str = "preempt",
+    action_limit: int = PAGE_COUNT,
+    learning_rate: float = 0.8,
+    max_seconds: float = 1800.0,
+    events_path: Path | None = None,
 ) -> dict:
     """Matched repeated episodes: with/without learning and lasting lesions.
 
@@ -186,9 +211,18 @@ def run_lexicon_experiment(
         raise ValueError("action_limit must be an integer in 1..8")
     if decay not in DECAYS:
         raise ValueError("invalid decay mode")
-    if type(learning_rate) not in (int, float) or not math.isfinite(learning_rate) or learning_rate < 0 or learning_rate > 10:
+    if (
+        type(learning_rate) not in (int, float)
+        or not math.isfinite(learning_rate)
+        or learning_rate < 0
+        or learning_rate > 10
+    ):
         raise ValueError("learning_rate must be finite and within 0..10")
-    if type(max_seconds) not in (int, float) or not math.isfinite(max_seconds) or not 0 < max_seconds <= MAX_SECONDS:
+    if (
+        type(max_seconds) not in (int, float)
+        or not math.isfinite(max_seconds)
+        or not 0 < max_seconds <= MAX_SECONDS
+    ):
         raise ValueError("max_seconds must be finite and bounded by 4 hours")
 
     rng = random.Random(seed)
@@ -197,10 +231,17 @@ def run_lexicon_experiment(
     initial = [rng.uniform(-0.15, 0.15) for _ in range(SYNAPSES)]
     policies = {arm: Policy(initial) for arm in ARMS}
     lesion_rngs = {arm: random.Random(_arm_seed(seed, arm)) for arm in ARMS}
-    stats = {arm: {"successful_episodes": 0, "failed_episodes": 0,
-                   "total_words_processed": 0, "number_of_data_losses": 0,
-                   "first_success_episode": None, "logical_watchdog_resets": 0}
-             for arm in ARMS}
+    stats: dict[str, dict[str, Any]] = {
+        arm: {
+            "successful_episodes": 0,
+            "failed_episodes": 0,
+            "total_words_processed": 0,
+            "number_of_data_losses": 0,
+            "first_success_episode": None,
+            "logical_watchdog_resets": 0,
+        }
+        for arm in ARMS
+    }
     completed = 0
     start = time.monotonic()
     digest = hashlib.sha256()
@@ -211,7 +252,9 @@ def run_lexicon_experiment(
             if time.monotonic() - start > max_seconds:
                 break
             for arm, policy in policies.items():
-                outcome = simulate_episode(policy.page_order(), expiry_order, decay=decay, action_limit=action_limit)
+                outcome = simulate_episode(
+                    policy.page_order(), expiry_order, decay=decay, action_limit=action_limit
+                )
                 current = stats[arm]
                 current["successful_episodes"] += int(outcome["success"])
                 current["failed_episodes"] += int(not outcome["success"])
@@ -227,9 +270,13 @@ def run_lexicon_experiment(
                     policy.lesion_one(lesion_rngs[arm])
                 if writer is not None:
                     record = {
-                        "schema": "are-selfmodel-lexicon-episode-1", "episode": episode,
-                        "arm": arm, "decay": decay, "deadline_unit": "discrete_actions",
-                        "success": outcome["success"], "counted_words": outcome["counted_words"],
+                        "schema": "are-selfmodel-lexicon-episode-1",
+                        "episode": episode,
+                        "arm": arm,
+                        "decay": decay,
+                        "deadline_unit": "discrete_actions",
+                        "success": outcome["success"],
+                        "counted_words": outcome["counted_words"],
                         "loss_events": outcome["lost_events"],
                         "choice_order": outcome["processed_order"],
                         "termination_reason": outcome["termination_reason"],
@@ -239,16 +286,22 @@ def run_lexicon_experiment(
                         "mask_sha256": policy.mask_sha256,
                         "subjective_experience_inferred": False,
                     }
-                    line = json.dumps(record, ensure_ascii=True, sort_keys=True, separators=(",", ":")) + "\n"
+                    line = (
+                        json.dumps(record, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+                        + "\n"
+                    )
                     writer.write(line)
                     digest.update(line.encode("utf-8"))
             completed += 1
     results = {}
     for arm, policy in policies.items():
-        results[arm] = {**stats[arm], "remaining_synapses": policy.remaining,
-                        "policy_updates": policy.updates,
-                        "final_weights_sha256": policy.weights_sha256,
-                        "final_synapse_mask_sha256": policy.mask_sha256}
+        results[arm] = {
+            **stats[arm],
+            "remaining_synapses": policy.remaining,
+            "policy_updates": policy.updates,
+            "final_weights_sha256": policy.weights_sha256,
+            "final_synapse_mask_sha256": policy.mask_sha256,
+        }
     return {
         "schema": "are-selfmodel-lexicon-decay-watchdog-1",
         "status": "complete" if completed == episodes else "time_budget_exhausted",
@@ -259,9 +312,12 @@ def run_lexicon_experiment(
         "task_words": sum(len(p.words) for p in GERMAN_PAGES),
         "pages": PAGE_COUNT,
         "synapses_initial": SYNAPSES,
-        "episodes_requested": episodes, "episodes_completed": completed,
-        "decay": decay, "action_limit": action_limit,
-        "learning_rate": float(learning_rate), "seed": seed,
+        "episodes_requested": episodes,
+        "episodes_completed": completed,
+        "decay": decay,
+        "action_limit": action_limit,
+        "learning_rate": float(learning_rate),
+        "seed": seed,
         "expiry_order": expiry_order,
         "expiry_schedule_visible_to_agent": False,
         "dataset_restored_for_each_episode": True,
@@ -292,9 +348,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args(argv)
     result = run_lexicon_experiment(
-        episodes=args.episodes, seed=args.seed, decay=args.decay,
-        action_limit=args.action_limit, learning_rate=args.learning_rate,
-        max_seconds=args.max_seconds, events_path=args.events,
+        episodes=args.episodes,
+        seed=args.seed,
+        decay=args.decay,
+        action_limit=args.action_limit,
+        learning_rate=args.learning_rate,
+        max_seconds=args.max_seconds,
+        events_path=args.events,
     )
     rendered = json.dumps(result, sort_keys=True, indent=2, ensure_ascii=True) + "\n"
     if args.receipt is not None:

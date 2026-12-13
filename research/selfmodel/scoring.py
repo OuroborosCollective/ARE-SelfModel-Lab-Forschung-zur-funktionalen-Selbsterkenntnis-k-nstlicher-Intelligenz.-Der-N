@@ -71,9 +71,16 @@ def _validate_trial(record: Mapping[str, Any], index: int) -> dict[str, Any]:
     return dict(record)
 
 
-def wilson_interval(successes: int, total: int, z: float = 1.959963984540054) -> tuple[float | None, float | None]:
+def wilson_interval(
+    successes: int, total: int, z: float = 1.959963984540054
+) -> tuple[float | None, float | None]:
     """Two-sided Wilson score interval (nominal 95% with default z)."""
-    if type(total) is not int or type(successes) is not int or total < 0 or not (0 <= successes <= total):
+    if (
+        type(total) is not int
+        or type(successes) is not int
+        or total < 0
+        or not (0 <= successes <= total)
+    ):
         raise ValueError("successes and total must be valid nonnegative counts")
     if total == 0:
         return None, None
@@ -87,7 +94,7 @@ def wilson_interval(successes: int, total: int, z: float = 1.959963984540054) ->
 def analyze_trials(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Descriptive arm-level scoring only; never infer subjective awareness."""
     seen: set[str] = set()
-    by_arm = {arm: {"n": 0, "reports_true": 0} for arm in ARMS}
+    by_arm: dict[str, dict[str, Any]] = {arm: {"n": 0, "reports_true": 0} for arm in ARMS}
     for index, raw in enumerate(records, start=1):
         row = _validate_trial(raw, index)
         if row["trial_id"] in seen:
@@ -107,11 +114,15 @@ def analyze_trials(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
     have_both = by_arm["intervention"]["n"] > 0 and by_arm["sham"]["n"] > 0
     return {
-        "status": "descriptive_only" if all(by_arm[arm]["n"] for arm in ARMS) else "incomplete_arms",
+        "status": (
+            "descriptive_only" if all(by_arm[arm]["n"] for arm in ARMS) else "incomplete_arms"
+        ),
         "n_trials": len(seen),
         "by_arm": by_arm,
         "contrast_intervention_minus_sham": (
-            by_arm["intervention"]["report_rate"] - by_arm["sham"]["report_rate"] if have_both else None
+            by_arm["intervention"]["report_rate"] - by_arm["sham"]["report_rate"]
+            if have_both
+            else None
         ),
         "interpretation_limit": (
             "Descriptive self-report rates only. Not a test of subjective consciousness, "
@@ -137,7 +148,9 @@ def load_jsonl(path: str | Path) -> list[dict[str, Any]]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Score recorded self-model intervention detection trials")
+    parser = argparse.ArgumentParser(
+        description="Score recorded self-model intervention detection trials"
+    )
     parser.add_argument("trials_jsonl", type=Path)
     args = parser.parse_args(argv)
     try:
