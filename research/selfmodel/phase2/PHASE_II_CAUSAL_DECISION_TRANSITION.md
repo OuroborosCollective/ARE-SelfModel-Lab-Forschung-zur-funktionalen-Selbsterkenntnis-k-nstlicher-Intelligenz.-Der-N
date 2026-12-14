@@ -104,6 +104,8 @@ Stop before training if the checkpoint/source pairing cannot be verified, determ
 
 This document remains a protocol draft only. No Phase II run, causal intervention, new holdout, runtime validation, or Phase II regression suite is claimed as completed.
 
-Notebook CI stabilization PR #11 was merged into `main` on 2026-12-14 (merge commit `61e8de510e4abd4cdd6657bd9f03eaf8833350c3`). Its PR-head run #49224138570 completed successfully: 24 jobs succeeded and the two documentation jobs were skipped. The separate post-merge run #49239387412 is not yet green: at the latest job readback, 16 jobs succeeded, MPS Checks was cancelled, two notebook jobs were in progress, and seven notebook jobs were queued. These states are a point-in-time readback, not a final workflow conclusion.
+Notebook CI stabilization PR #11 was merged into `main` on 2026-12-14 (merge commit `61e8de510e4abd4cdd6657bd9f03eaf8833350c3`). Its PR-head run #49224138570 completed successfully: 24 jobs succeeded and the two documentation jobs were skipped. The separate post-merge run #49239387412 has now completed with conclusion `failure`: 24 jobs succeeded and only MPS Checks was `cancelled`. The MPS job returned no step summaries and its log download returned `BlobNotFound`, so the cancellation cause is unknown. All notebook checks completed successfully. This is not a green post-merge gate.
 
-Phase II remains blocked until the post-merge CI gate is resolved and the checkpoint/source preflight in Section 3 passes. The PR merge does not itself authorize a new research run.
+The documentation correction is tracked separately in PR #12 (head `84d993a069ffb565aad2cc25a0cd0343bf460731`). Its run #49252014220 was still `in_progress` at the latest readback: six jobs succeeded, Full Code Coverage and Python 3.12 were in progress, and MPS Checks was cancelled. A targeted MPS retry was rejected because the workflow run was still active. PR #12 remains open; its checks must complete before merge.
+
+Phase II remains blocked until the post-merge MPS cancellation is resolved and the checkpoint/source preflight in Section 3 passes. The PR merge does not itself authorize a new research run.
