@@ -60,7 +60,9 @@ class MetacognitionTests(unittest.TestCase):
         self.assertEqual(control["n_benefit_labels_monitoring_hidden"], 2)
 
     def test_perfect_forecasts_have_zero_brier_and_ece(self):
-        result = analyze_metacognition_trials([row("a", 1.0, True), row("b", 0.0, False)])
+        result = analyze_metacognition_trials(
+            [row("a", 1.0, True), row("b", 0.0, False)]
+        )
         self.assertEqual(result["monitoring"]["available"]["brier_score"], 0.0)
         self.assertEqual(result["monitoring"]["available"]["ece"], 0.0)
 
