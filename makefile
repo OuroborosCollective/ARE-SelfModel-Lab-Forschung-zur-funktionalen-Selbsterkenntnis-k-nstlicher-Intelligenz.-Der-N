@@ -22,7 +22,7 @@ format:
 
 check-format:
 	$(RUN) pycln --check --all . --exclude "__init__.py"
-	$(RUN) isort --check-only .
+	$(RUN) isort --check-only --diff .
 	$(RUN) black --check .
 
 unit-test:
