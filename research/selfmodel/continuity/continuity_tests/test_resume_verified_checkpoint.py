@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from resume_verified_checkpoint import validate_input
+from resume_verified_checkpoint import append_result_to_manifest, validate_input
 
 
 class ResumePreflightTests(unittest.TestCase):
@@ -67,6 +67,33 @@ class ResumePreflightTests(unittest.TestCase):
         manifest, receipt = validate_input(self.input, self.binary)
         self.assertEqual(manifest["completed"][-1]["episode"], 109000000)
         self.assertEqual(receipt["summary"]["episodes_completed"], 109000000)
+
+
+    def test_appends_verified_150m_result_to_canonical_manifest(self):
+        manifest = json.loads(json.dumps(self.manifest))
+        receipt = {
+            "summary": {
+                "episodes_completed": 150000000,
+                "rolling_event_sha256": "rolling-150m",
+                "elapsed_seconds": 3600.0,
+                "agents": [{
+                    "name": "Gross_A", "wins": 7, "losses": 149999993,
+                    "active_connections": 102, "damage_events": 150,
+                    "helped_by": [0, 260, 5431], "harmed_by": [0, 1604136984, 798136460],
+                    "weights_sha256": "weights", "mask_sha256": "mask",
+                }],
+            },
+            "snapshot_sha256": "checkpoint-150m",
+            "observer_sha256": "observer-150m",
+        }
+        updated = append_result_to_manifest(manifest, receipt)
+        self.assertEqual(updated["completed"][-1]["episode"], 150000000)
+        self.assertEqual(updated["completed"][-1]["checkpoint_sha256"], "checkpoint-150m")
+        self.assertEqual(updated["completed"][-1]["observer_sha256"], "observer-150m")
+
+    def test_rejects_non_150m_manifest_extension(self):
+        with self.assertRaisesRegex(ValueError, "150M receipt"):
+            append_result_to_manifest(self.manifest, {"summary": {"episodes_completed": 140000000}})
 
     def test_rejects_modified_checkpoint_bytes(self):
         (self.input / "current_state.bin").write_bytes(b"altered")
