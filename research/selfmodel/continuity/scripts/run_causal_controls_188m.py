@@ -75,7 +75,7 @@ def validate_source(input_dir: Path) -> tuple[dict, dict]:
     return manifest, receipt
 
 
-def base_command(binary: Path, source: Path, out: Path, receipt: Path) -> list[str]:
+def base_command(binary: Path, source: Path, out: Path, receipt: Path, replicate_seed: int | None = None) -> list[str]:
     return [
         str(binary), "--arm", "adaptive_damage", "--seed", str(SEED),
         "--target-episodes", str(TARGET_EPISODES), "--damage-interval", str(DAMAGE_INTERVAL),
@@ -83,7 +83,7 @@ def base_command(binary: Path, source: Path, out: Path, receipt: Path) -> list[s
         "--snapshot", str(out / "current_state.bin"), "--resume", str(source),
         "--observer-log", str(out / "observer.jsonl"), "--observe-every", str(OBSERVER_EVERY),
         "--receipt", str(receipt),
-    ]
+    ] + (["--replicate-seed", str(replicate_seed)] if replicate_seed is not None else [])
 
 
 def run_command(command: list[str], timeout_seconds: int) -> str:
@@ -97,7 +97,7 @@ def run_command(command: list[str], timeout_seconds: int) -> str:
 
 
 def validate_arm(name: str, receipt_path: Path, out: Path, source_receipt: dict,
-                 plan: dict | None, binary_sha: str) -> dict:
+                 plan: dict | None, binary_sha: str, expected_replicate_seed: int | None = None) -> dict:
     receipt = read_json(receipt_path)
     summary = receipt.get("summary", {})
     if summary.get("episodes_completed") != TARGET_EPISODES:
@@ -108,6 +108,11 @@ def validate_arm(name: str, receipt_path: Path, out: Path, source_receipt: dict,
         raise ValueError(f"{name} simulation configuration mismatch")
     if summary.get("subjective_experience_measured") is not False or summary.get("consciousness_inferred") is not False:
         raise ValueError(f"{name} interpretation boundary missing")
+    if expected_replicate_seed is not None:
+        if summary.get("replicate_seed") != expected_replicate_seed or summary.get("continuation_rng_forked") is not True:
+            raise ValueError(f"{name} continuation RNG fork receipt mismatch")
+        if not isinstance(summary.get("continuation_rng_sha256"), str) or len(summary["continuation_rng_sha256"]) != 64:
+            raise ValueError(f"{name} continuation RNG digest missing")
     expected_frozen = name == "frozen_learning"
     if summary.get("learning_frozen_after_resume") is not expected_frozen:
         raise ValueError(f"{name} learning-freeze receipt mismatch")
@@ -167,6 +172,8 @@ def validate_arm(name: str, receipt_path: Path, out: Path, source_receipt: dict,
         "learning_frozen_after_resume": expected_frozen,
         "ablation": summary.get("ablation", {"applied": False}),
         "binary_sha256": binary_sha,
+        "replicate_seed": summary.get("replicate_seed", 0),
+        "continuation_rng_sha256": summary.get("continuation_rng_sha256", ""),
     }
 
 
