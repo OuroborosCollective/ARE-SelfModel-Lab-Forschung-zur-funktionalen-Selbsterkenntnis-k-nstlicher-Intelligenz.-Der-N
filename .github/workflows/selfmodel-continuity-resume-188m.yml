@@ -25,6 +25,9 @@ jobs:
         run: |
           cd research/selfmodel/continuity
           g++ -std=c++17 -O3 -Wno-deprecated-declarations -Isrc src/continuous_main.cpp -lcrypto -o triad_continuous
+          actual_sha=$(sha256sum triad_continuous | awk '{print $1}')
+          echo "Built binary SHA256: $actual_sha"
+          test "$actual_sha" = "aed5509f98e8d00243234ce1248609f299165fb67a7d3d8acc8ab7107860407d"
           g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc continuity_tests/test_continuity.cpp -lcrypto -o continuity_tests/test_continuity
           g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc continuity_tests/test_dynamic_memory.cpp -lcrypto -o continuity_tests/test_dynamic_memory
           ./continuity_tests/test_continuity
