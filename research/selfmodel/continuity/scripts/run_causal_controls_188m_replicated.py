@@ -14,7 +14,7 @@ from run_causal_controls_188m import (
 )
 from causal_replicate_analysis import analyze_replicates
 
-REPLICATE_SEEDS = (101, 202, 303, 404, 505, 606, 707, 808)
+REPLICATE_SEEDS = (395260311, 1308681587, 1469547459, 310440289, 3785977671, 163121215, 1024637813, 708683278)
 
 
 def run_replicated(*, binary: Path, input_dir: Path, output_dir: Path,
@@ -100,6 +100,7 @@ def run_replicated(*, binary: Path, input_dir: Path, output_dir: Path,
             "source_manifest_classification": source_manifest["classification"],
         },
         "replicate_seeds": list(REPLICATE_SEEDS),
+        "replicate_seed_generation": "Python 3.12 random.Random(20261214).sample(range(1, 2**32), 8), generated before outcomes were observed",
         "configuration": {
             "checkpoint_seed": SEED, "arm": "adaptive_damage",
             "damage_interval": DAMAGE_INTERVAL, "max_rounds": MAX_ROUNDS,
