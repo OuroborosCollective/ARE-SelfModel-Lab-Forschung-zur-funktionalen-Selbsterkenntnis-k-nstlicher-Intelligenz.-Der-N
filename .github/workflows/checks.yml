@@ -49,6 +49,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Retry HF 429s in non-pytest invocations; pytest enables via tests/conftest.py.
+# HF_TOKEN is consumed directly from the environment; avoid per-job login()/whoami calls.
 env:
   TRANSFORMERLENS_HF_RETRY: "1"
   # A native dep leaves non-daemon threads alive that hang the process at
@@ -119,11 +120,6 @@ jobs:
         run: |
           uv lock --check
           uv sync --extra inspect
-      - name: Authenticate HuggingFace
-        if: env.HF_TOKEN != ''
-        run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Unit Test
         run: make unit-test
         env:
@@ -354,11 +350,6 @@ jobs:
         run: |
           uv lock --check
           uv sync --extra inspect
-      - name: Authenticate HuggingFace
-        if: env.HF_TOKEN != ''
-        run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Test Suite with Coverage Report
         run: make coverage-report-test
         env:
@@ -413,11 +404,6 @@ jobs:
         run: |
           uv lock --check
           uv sync
-      - name: Authenticate HuggingFace
-        if: env.HF_TOKEN != ''
-        run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Benchmark Test
         run: make benchmark-test
         env:
@@ -533,11 +519,6 @@ jobs:
         with:
           name: test-coverage
           path: docs/source/_static/coverage
-      - name: Authenticate HuggingFace
-        if: env.HF_TOKEN != ''
-        run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
-        env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Build Docs
         run: make build-docs
         env:
