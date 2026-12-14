@@ -52,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 49349852405 --repo "$GITHUB_REPOSITORY" \\
-            --name are-selfmodel-resumed-188m-20261214 \\
+          gh run download 49349852405 --repo "$GITHUB_REPOSITORY" \
+            --name are-selfmodel-resumed-188m-20261214 \
             --dir "$RUNNER_TEMP/188m-input"
       - name: Compile the causal-control executable
         run: |
@@ -64,10 +64,10 @@ jobs:
         env:
           PYTHONUNBUFFERED: '1'
         run: |
-          python research/selfmodel/continuity/scripts/run_causal_controls_188m.py \\
-            --binary research/selfmodel/continuity/triad_continuous \\
-            --input-dir "$RUNNER_TEMP/188m-input" \\
-            --output-dir "$RUNNER_TEMP/causal-controls-188m" \\
+          python research/selfmodel/continuity/scripts/run_causal_controls_188m.py \
+            --binary research/selfmodel/continuity/triad_continuous \
+            --input-dir "$RUNNER_TEMP/188m-input" \
+            --output-dir "$RUNNER_TEMP/causal-controls-188m" \
             --timeout-seconds 3600
       - name: Upload source, plans, receipts and observer audits
         if: always()
