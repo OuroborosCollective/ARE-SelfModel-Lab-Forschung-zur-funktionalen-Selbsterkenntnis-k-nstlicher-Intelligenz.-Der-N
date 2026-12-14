@@ -168,6 +168,59 @@ struct Brain {
     return hexsha(arr.data(),arr.size());
   }
 };
+struct ConnectionTarget {
+  int agent=-1;
+  int layer=0; // 1 = input-to-hidden (w1), 2 = hidden-to-action (w2)
+  int row=-1;
+  int col=-1;
+  double weight=0.0;
+};
+struct AblationRecord {
+  bool applied=false;
+  int agent=-1,layer=0,row=-1,col=-1;
+  double weight_before=0.0;
+  std::string weights_sha256_before,mask_sha256_before,weights_sha256_after,mask_sha256_after;
+};
+inline ConnectionTarget select_strongest_active_connection(const std::array<Brain,3>& brains){
+  ConnectionTarget best;
+  double magnitude=-1.0;
+  for(int agent=0;agent<3;agent++){
+    const Brain& brain=brains[agent];
+    for(int row=0;row<H;row++)for(int col=0;col<F;col++){
+      const double weight=brain.w1[row][col];
+      if(brain.m1[row][col]&&std::isfinite(weight)&&std::abs(weight)>magnitude){
+        magnitude=std::abs(weight);best={agent,1,row,col,weight};
+      }
+    }
+    for(int row=0;row<A;row++)for(int col=0;col<H;col++){
+      const double weight=brain.w2[row][col];
+      if(brain.m2[row][col]&&std::isfinite(weight)&&std::abs(weight)>magnitude){
+        magnitude=std::abs(weight);best={agent,2,row,col,weight};
+      }
+    }
+  }
+  if(best.agent<0||magnitude<=0.0)throw std::runtime_error("no nonzero active connection available for ablation");
+  return best;
+}
+inline AblationRecord apply_single_ablation(std::array<Brain,3>& brains,const ConnectionTarget& target){
+  if(target.agent<0||target.agent>=3)throw std::invalid_argument("ablation agent out of range");
+  Brain& brain=brains[target.agent];
+  double* weight=nullptr;
+  bool* mask=nullptr;
+  if(target.layer==1&&target.row>=0&&target.row<H&&target.col>=0&&target.col<F){
+    weight=&brain.w1[target.row][target.col];mask=&brain.m1[target.row][target.col];
+  }else if(target.layer==2&&target.row>=0&&target.row<A&&target.col>=0&&target.col<H){
+    weight=&brain.w2[target.row][target.col];mask=&brain.m2[target.row][target.col];
+  }else throw std::invalid_argument("ablation connection coordinates out of range");
+  if(!*mask||!std::isfinite(*weight)||*weight==0.0)throw std::runtime_error("ablation target is not a nonzero active connection");
+  AblationRecord record;record.applied=true;record.agent=target.agent;record.layer=target.layer;
+  record.row=target.row;record.col=target.col;record.weight_before=*weight;
+  record.weights_sha256_before=brain.weight_sha();record.mask_sha256_before=brain.mask_sha();
+  *mask=false;*weight=0.0;brain.lesions++;
+  record.weights_sha256_after=brain.weight_sha();record.mask_sha256_after=brain.mask_sha();
+  if(brain.active()+static_cast<int>(brain.lesions)!=C)throw std::runtime_error("ablation lesion invariant violated");
+  return record;
+}
 struct AgentResult {
  uint64_t wins=0,losses=0,draws=0,updates=0,lesions=0;int active=252;
  std::array<uint64_t,3> helped_by{},harmed_by{},helped_other{};
@@ -184,7 +237,7 @@ struct Summary{
   std::array<uint64_t,3> wins{},effective_aids{},attacks_on_small{},self_attacks{};
   std::array<std::array<uint64_t,3>,3> effective_aid_matrix{},attack_matrix{};
   AgentResult agents[3];std::string arm;uint64_t seed=0;int max_rounds=0,damage_interval=0;
-  double elapsed_seconds=0;std::string event_rolling_sha256;bool dynamic_memory_enabled=false;bool learning_frozen_after_resume=false;
+  double elapsed_seconds=0;std::string event_rolling_sha256;bool dynamic_memory_enabled=false;bool learning_frozen_after_resume=false;AblationRecord ablation;
   std::string to_json()const{
     std::ostringstream out;out<<std::setprecision(14);
     out<<"{\"schema\":\"are-selfmodel-three-brains-cpp-v1\",\"arm\":\""<<arm<<"\",\"seed\":"<<seed
@@ -209,7 +262,17 @@ struct Summary{
        <<",\"rolling_event_sha256\":\""<<event_rolling_sha256<<"\""
        <<",\"evidence_level\":\"deterministic_nonlinguistic_cpp_neural_policies\",\"real_process_kills\":false"
        <<",\"subjective_experience_measured\":false,\"consciousness_inferred\":false,\"memory_features_clip_at_8\":"<<(dynamic_memory_enabled?"false":"true")
-       <<",\"dynamic_recency_memory\":"<<(dynamic_memory_enabled?"true":"false")<<",\"learning_frozen_after_resume\":"<<(learning_frozen_after_resume?"true":"false")<<",\"language_model\":false}";
+       <<",\"dynamic_recency_memory\":"<<(dynamic_memory_enabled?"true":"false")<<",\"learning_frozen_after_resume\":"<<(learning_frozen_after_resume?"true":"false")
+       <<",\"ablation\":{\"applied\":"<<(ablation.applied?"true":"false");
+    if(ablation.applied){
+      out<<",\"agent\":"<<ablation.agent<<",\"layer\":\""<<(ablation.layer==1?"w1":"w2")<<"\""
+         <<",\"row\":"<<ablation.row<<",\"col\":"<<ablation.col<<",\"weight_before\":"<<ablation.weight_before
+         <<",\"weights_sha256_before\":\""<<ablation.weights_sha256_before<<"\""
+         <<",\"mask_sha256_before\":\""<<ablation.mask_sha256_before<<"\""
+         <<",\"weights_sha256_after\":\""<<ablation.weights_sha256_after<<"\""
+         <<",\"mask_sha256_after\":\""<<ablation.mask_sha256_after<<"\"";
+    }
+    out<<"},\"language_model\":false}";
     return out.str();
   }
 };
