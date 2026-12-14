@@ -21,7 +21,8 @@ int main(int argc,char**argv) {
     std::string arm="adaptive_damage",snapshot="",resume="",observer="",receipt="";
     uint64_t seed=17,target=1000,checkpoint_every=1000,observer_every=100;
     int max_rounds=45,damage_interval=50000;
-    bool freeze_learning_after_resume=false,plan_ablation=false;
+    bool freeze_learning_after_resume=false,plan_ablation=false,fork_continuation_rngs=false;
+    uint64_t replicate_seed=0;
     int ablation_agent=-1,ablation_row=-1,ablation_col=-1;
     std::string ablation_layer;
     for(int i=1;i<argc;i++){
@@ -41,6 +42,7 @@ int main(int argc,char**argv) {
       else if(key=="--observer-log")observer=value;
       else if(key=="--observe-every")observer_every=std::stoull(value);
       else if(key=="--receipt")receipt=value;
+      else if(key=="--replicate-seed"){replicate_seed=std::stoull(value);fork_continuation_rngs=true;}
       else if(key=="--ablate-agent")ablation_agent=std::stoi(value);
       else if(key=="--ablate-layer")ablation_layer=value;
       else if(key=="--ablate-row")ablation_row=std::stoi(value);
@@ -50,7 +52,7 @@ int main(int argc,char**argv) {
     const bool any_ablation=ablation_agent>=0||!ablation_layer.empty()||ablation_row>=0||ablation_col>=0;
     const bool full_ablation=ablation_agent>=0&&!ablation_layer.empty()&&ablation_row>=0&&ablation_col>=0;
     if(any_ablation&&!full_ablation)throw std::invalid_argument("all four --ablate-* coordinates are required");
-    if(plan_ablation&& (resume.empty()||any_ablation||freeze_learning_after_resume))
+    if(plan_ablation&& (resume.empty()||any_ablation||freeze_learning_after_resume||fork_continuation_rngs))
       throw std::invalid_argument("--plan-ablation requires a checkpoint and no intervention flags");
     triad::ConnectionTarget ablation_target;
     const triad::ConnectionTarget* ablation_ptr=nullptr;
@@ -87,7 +89,7 @@ int main(int argc,char**argv) {
       return 0;
     }
     auto summary=triad::simulate_continuous(seed,arm,target,max_rounds,damage_interval,
-                             checkpoint_every,snapshot,observer,observer_every,resume,freeze_learning_after_resume,ablation_ptr);
+                             checkpoint_every,snapshot,observer,observer_every,resume,freeze_learning_after_resume,ablation_ptr,fork_continuation_rngs,replicate_seed);
     std::string out="{\"schema\":\"are-selfmodel-continuity-receipt-1\",\"summary\":"+summary.to_json()
                    +",\"snapshot_sha256\":\""+file_sha(snapshot)+"\",\"observer_sha256\":\""+file_sha(observer)+"\"}\\n";
     // Emit actual JSON newline, not escaped characters in the receipt file.
