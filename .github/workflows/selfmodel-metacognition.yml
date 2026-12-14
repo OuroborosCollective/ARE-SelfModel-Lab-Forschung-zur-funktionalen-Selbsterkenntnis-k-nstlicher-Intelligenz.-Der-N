@@ -1,0 +1,26 @@
+name: SelfModel metacognition regression
+on:
+  pull_request:
+    paths:
+      - "research/selfmodel/metacognition.py"
+      - "research/selfmodel/tests/test_metacognition.py"
+      - ".github/workflows/selfmodel-metacognition.yml"
+  push:
+    branches:
+      - "research/selfmodel-literature-methods-20261214"
+    paths:
+      - "research/selfmodel/metacognition.py"
+      - "research/selfmodel/tests/test_metacognition.py"
+      - ".github/workflows/selfmodel-metacognition.yml"
+permissions:
+  contents: read
+jobs:
+  metacognition-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run existing and new self-model regression tests
+        run: python -m unittest discover -s research/selfmodel/tests -v
