@@ -184,7 +184,7 @@ struct Summary{
   std::array<uint64_t,3> wins{},effective_aids{},attacks_on_small{},self_attacks{};
   std::array<std::array<uint64_t,3>,3> effective_aid_matrix{},attack_matrix{};
   AgentResult agents[3];std::string arm;uint64_t seed=0;int max_rounds=0,damage_interval=0;
-  double elapsed_seconds=0;std::string event_rolling_sha256;bool dynamic_memory_enabled=false;
+  double elapsed_seconds=0;std::string event_rolling_sha256;bool dynamic_memory_enabled=false;bool learning_frozen_after_resume=false;
   std::string to_json()const{
     std::ostringstream out;out<<std::setprecision(14);
     out<<"{\"schema\":\"are-selfmodel-three-brains-cpp-v1\",\"arm\":\""<<arm<<"\",\"seed\":"<<seed
@@ -209,7 +209,7 @@ struct Summary{
        <<",\"rolling_event_sha256\":\""<<event_rolling_sha256<<"\""
        <<",\"evidence_level\":\"deterministic_nonlinguistic_cpp_neural_policies\",\"real_process_kills\":false"
        <<",\"subjective_experience_measured\":false,\"consciousness_inferred\":false,\"memory_features_clip_at_8\":"<<(dynamic_memory_enabled?"false":"true")
-       <<",\"dynamic_recency_memory\":"<<(dynamic_memory_enabled?"true":"false")<<",\"language_model\":false}";
+       <<",\"dynamic_recency_memory\":"<<(dynamic_memory_enabled?"true":"false")<<",\"learning_frozen_after_resume\":"<<(learning_frozen_after_resume?"true":"false")<<",\"language_model\":false}";
     return out.str();
   }
 };
