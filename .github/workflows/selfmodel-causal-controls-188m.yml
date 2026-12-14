@@ -79,3 +79,5 @@ jobs:
           if-no-files-found: warn
 
 # Contract-only retrigger: pilot remains gated behind its explicit commit marker.
+
+# Authorized pilot launch after control-contract CI success run 49360837946.
