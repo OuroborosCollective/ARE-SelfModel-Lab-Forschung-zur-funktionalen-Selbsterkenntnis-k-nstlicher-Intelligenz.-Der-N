@@ -55,7 +55,7 @@ jobs:
           sha256sum triad_continuous
       - name: Download verified 150M research artifact
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh run download 49306251077 --repo "$GITHUB_REPOSITORY" \
             --name are-selfmodel-resumed-150m-20261214 \
@@ -74,6 +74,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: are-selfmodel-resumed-188m-20261214
-          path: \${{ runner.temp }}/continuity-resume-188m/**
+          path: ${{ runner.temp }}/continuity-resume-188m/**
           retention-days: 90
           if-no-files-found: warn
