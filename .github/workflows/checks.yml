@@ -446,9 +446,6 @@ jobs:
           - "T5"
           - "Qwen"
         requires_hf_token: [false]
-        include:
-          - notebook: "LLaMA"
-            requires_hf_token: true
     steps:
       - uses: actions/checkout@v4
       - name: Add swap space
