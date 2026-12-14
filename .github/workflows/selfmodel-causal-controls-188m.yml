@@ -25,7 +25,7 @@ jobs:
           cd research/selfmodel/continuity
           g++ -std=c++17 -O3 -Wno-deprecated-declarations -Isrc src/continuous_main.cpp -lcrypto -o triad_continuous
           sha256sum triad_continuous
-          for test in test_continuity test_dynamic_memory test_freeze_learning_resume; do
+          for test in test_continuity test_dynamic_memory test_freeze_learning_resume test_single_connection_ablation; do
             g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc "continuity_tests/${test}.cpp" -lcrypto -o "continuity_tests/${test}"
             "continuity_tests/${test}"
           done
