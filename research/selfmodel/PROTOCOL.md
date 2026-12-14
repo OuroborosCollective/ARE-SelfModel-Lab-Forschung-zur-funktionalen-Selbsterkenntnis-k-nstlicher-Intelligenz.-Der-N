@@ -40,3 +40,8 @@ Sekundär: Vergleich mit input-only Baseline und kausale Ablationen/Activation-P
 ## 6. Auslegungsgrenze
 
 Selbst perfekte Treffer wären zunächst eine Aussage über **operationalisierte, funktionale Selbstmodellierung** in dieser Versuchsanordnung. Ob ein System subjektiv etwas erlebt, ist hierdurch nicht entschieden.
+
+
+## Literaturgeleitete Ergänzung
+
+Die nachträgliche Methodenerweiterung ist in [LITERATURE_METHODS_INTEGRATION.md](LITERATURE_METHODS_INTEGRATION.md) versioniert. Sie erweitert die künftigen Anforderungen um kausale Decoy-/Sham-Kontrollen, die Trennung von Monitoring und Kontrolle sowie Prozessmetriken. Der vorhandene Interventions-/Sham-/Textkontroll-Scorer bleibt unverändert; die ergänzende Metakognitionsauswertung liegt separat in [metacognition.py](metacognition.py), damit bestehende JSONL-Datenverträge nicht stillschweigend geändert werden. Die Ergänzung ändert keine bereits präregistrierten Läufe.
