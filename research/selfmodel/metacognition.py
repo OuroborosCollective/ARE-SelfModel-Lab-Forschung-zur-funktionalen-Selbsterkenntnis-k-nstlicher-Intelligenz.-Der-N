@@ -33,13 +33,9 @@ def _validate(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
         missing = REQUIRED - raw.keys()
         unknown = raw.keys() - REQUIRED
         if missing:
-            raise ValueError(
-                f"trial {index}: missing fields: {', '.join(sorted(missing))}"
-            )
+            raise ValueError(f"trial {index}: missing fields: {', '.join(sorted(missing))}")
         if unknown:
-            raise ValueError(
-                f"trial {index}: unknown fields: {', '.join(sorted(unknown))}"
-            )
+            raise ValueError(f"trial {index}: unknown fields: {', '.join(sorted(unknown))}")
         trial_id = raw["trial_id"]
         if not isinstance(trial_id, str) or not trial_id.strip():
             raise ValueError(f"trial {index}: trial_id must be nonempty")
@@ -60,13 +56,9 @@ def _validate(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 raise ValueError(f"trial {index}: {key} must be boolean")
         beneficial = raw["action_beneficial"]
         if beneficial is not None and type(beneficial) is not bool:
-            raise ValueError(
-                f"trial {index}: action_beneficial must be boolean or null"
-            )
+            raise ValueError(f"trial {index}: action_beneficial must be boolean or null")
         if beneficial is not None and not raw["action_changed"]:
-            raise ValueError(
-                f"trial {index}: action_beneficial requires action_changed"
-            )
+            raise ValueError(f"trial {index}: action_beneficial requires action_changed")
         rows.append(dict(raw))
     return rows
 
@@ -81,14 +73,12 @@ def _calibration(rows: list[dict[str, Any]], bins: int) -> dict[str, Any]:
             "bins": [],
         }
     brier = statistics.mean(
-        (r["predicted_success_probability"] - int(r["outcome_success"])) ** 2
-        for r in rows
+        (r["predicted_success_probability"] - int(r["outcome_success"])) ** 2 for r in rows
     )
     eps = 1e-15
     log_loss = statistics.mean(
         -(
-            int(r["outcome_success"])
-            * math.log(max(eps, r["predicted_success_probability"]))
+            int(r["outcome_success"]) * math.log(max(eps, r["predicted_success_probability"]))
             + (1 - int(r["outcome_success"]))
             * math.log(max(eps, 1 - r["predicted_success_probability"]))
         )
@@ -106,9 +96,7 @@ def _calibration(rows: list[dict[str, Any]], bins: int) -> dict[str, Any]:
         ]
         if not members:
             continue
-        confidence = statistics.mean(
-            r["predicted_success_probability"] for r in members
-        )
+        confidence = statistics.mean(r["predicted_success_probability"] for r in members)
         frequency = statistics.mean(int(r["outcome_success"]) for r in members)
         weighted_error += len(members) / len(rows) * abs(confidence - frequency)
         groups.append(
@@ -151,11 +139,7 @@ def analyze_metacognition_trials(
         return statistics.mean(int(r[key]) for r in items) if items else None
 
     def benefit_rate(items: list[dict[str, Any]]) -> float | None:
-        assessed = [
-            r
-            for r in items
-            if r["action_changed"] and r["action_beneficial"] is not None
-        ]
+        assessed = [r for r in items if r["action_changed"] and r["action_beneficial"] is not None]
         return rate(assessed, "action_beneficial")
 
     def change_rate(items: list[dict[str, Any]]) -> float | None:
@@ -180,19 +164,13 @@ def analyze_metacognition_trials(
             "action_benefit_rate_monitoring_hidden": benefit_rate(hidden),
             "action_benefit_rate_overall": benefit_rate(rows),
             "n_action_changes": len(changed),
-            "n_action_changes_monitoring_available": sum(
-                r["action_changed"] for r in monitoring
-            ),
-            "n_action_changes_monitoring_hidden": sum(
-                r["action_changed"] for r in hidden
-            ),
+            "n_action_changes_monitoring_available": sum(r["action_changed"] for r in monitoring),
+            "n_action_changes_monitoring_hidden": sum(r["action_changed"] for r in hidden),
             "n_benefit_labels_monitoring_available": sum(
-                r["action_changed"] and r["action_beneficial"] is not None
-                for r in monitoring
+                r["action_changed"] and r["action_beneficial"] is not None for r in monitoring
             ),
             "n_benefit_labels_monitoring_hidden": sum(
-                r["action_changed"] and r["action_beneficial"] is not None
-                for r in hidden
+                r["action_changed"] and r["action_beneficial"] is not None for r in hidden
             ),
             "n_benefit_labels": sum(
                 r["action_changed"] and r["action_beneficial"] is not None for r in rows
