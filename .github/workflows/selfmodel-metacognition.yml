@@ -34,4 +34,4 @@ jobs:
       - name: Check Black formatting for changed Python files
         run: |
           python -m pip install black==25.1.0
-          python -m black --diff --check research/selfmodel/metacognition.py research/selfmodel/tests/test_metacognition.py
+          python -m black --check research/selfmodel/metacognition.py research/selfmodel/tests/test_metacognition.py
