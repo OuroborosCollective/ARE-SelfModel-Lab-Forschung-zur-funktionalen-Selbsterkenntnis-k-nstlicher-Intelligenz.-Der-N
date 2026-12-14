@@ -28,7 +28,7 @@ class Resume150MTo188MTests(unittest.TestCase):
           "kind":"one_continuous_evolving_agent_triad_not_episode_clones","seed":17,
           "arm":"adaptive_damage","damage_interval":1_000_000,"max_rounds":45,
           "completed":[{"episode":109_000_000}],"stages":[1_000_000,109_000_000]}
-        self.receipt=self.make_receipt(150_000_000,"checkpoint-150","observer-150")
+        self.receipt=self.make_receipt(150_000_000,self.checkpoint_sha,self.observer_sha)
         self.resume_manifest={"classification":"reconstructed continuation from verified 109M baseline",
           "historical_150m_checkpoint_match":"UNVERIFIED",
           "configuration":{"seed":17,"arm":"adaptive_damage","damage_interval":1_000_000,
