@@ -20,6 +20,8 @@ Wir trennen strikt:
 - [`tests/test_scoring.py`](tests/test_scoring.py): deterministische *synthetische* Unit-Tests; keine Modellversuche.
 - [`data/README.md`](data/README.md): verbindliches JSONL-Eingabeschema und Datengrenzen.
 - [`evidence/public_sources.json`](evidence/public_sources.json): öffentliche Forschungsliteratur mit transparentem Quellenstatus.
+- [`LITERATURE_METHODS_INTEGRATION.md`](LITERATURE_METHODS_INTEGRATION.md): kausale Introspektion, Metakognition, Continual-RL-Desiderata und Langzeit-Evaluation.
+- [`metacognition.py`](metacognition.py): deskriptive Kalibrierungs- und Kontrollmetriken mit synthetischen Regressionstests.
 - [`wolfram/sample_size.wl`](wolfram/sample_size.wl): illustrative Power-Analyse; keine Fallzahlzusage für abhängige Messungen.
 
 ## Drei Versuchsarme
@@ -78,3 +80,8 @@ Die Logik der kleinen Thaler-Binärschaltung wurde zusätzlich unabhängig in [W
 ## Verifizierter Stundenlauf (25. Oktober 2026)
 
 Der [Readback-Bericht](evidence/hour_3600_review_2026-10-25.md) wertet das originale GitHub-Actions-Artefakt aus (31.809.129 Episoden in 3.600 Sekunden). **In den lernenden Armen änderten sich die Parameter nach Minute eins nicht mehr.** Daher ist die nächste sinnvolle Forschungsstufe eine vorab spezifizierte, wechselnde Datenverfallsordnung – nicht eine weitere Million identischer Wiederholungen.
+
+
+## Literaturgeleitete Methodenerweiterung (14. Dezember 2026)
+
+Die additive Erweiterung in [LITERATURE_METHODS_INTEGRATION.md](LITERATURE_METHODS_INTEGRATION.md) konkretisiert Causal-Bypass-Kontrollen, trennt Monitoring von Kontrolle und ergänzt ein Continual-RL-Abdeckungsraster. Die zugehörigen Metriken sind separat in [metacognition.py](metacognition.py) implementiert. Die bestehenden Scorer und Versuchsprotokolle bleiben rückwärtskompatibel; die neue Erweiterung enthält keine Modellmessungen.
