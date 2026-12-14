@@ -55,16 +55,6 @@ struct FastRng {
 inline uint64_t seedmix(uint64_t seed,int id,int stream){
   FastRng r(seed ^ (static_cast<uint64_t>(id+7)*0x9e3779b97f4a7c15ULL) ^ (static_cast<uint64_t>(stream+17)*0xbf58476d1ce4e5b9ULL));return r.u64();
 }
-inline std::string reseed_continuation_rngs(std::array<Brain,3>& brains,std::array<FastRng,3>& rngs,uint64_t replicate_seed){
-  if(replicate_seed==0)throw std::invalid_argument("replicate seed must be nonzero");
-  std::array<uint64_t,6> states{};
-  for(int i=0;i<3;i++){
-    rngs[i].state=seedmix(replicate_seed,i,3);
-    brains[i].lesion_rng.state=seedmix(replicate_seed,i,2);
-    states[i]=rngs[i].state;states[3+i]=brains[i].lesion_rng.state;
-  }
-  return hexsha(states.data(),sizeof(states));
-}
 inline std::string hexsha(const void* data,size_t n){unsigned char b[SHA256_DIGEST_LENGTH];SHA256(reinterpret_cast<const unsigned char*>(data),n,b);constexpr char hex[]="0123456789abcdef";std::string out;out.reserve(64);for(unsigned char v:b){out+=hex[v>>4];out+=hex[v&15];}return out;}
 struct Trace {std::array<double,F> x{}; std::array<double,H> hidden{};std::array<double,A> p{};int action=0;};
 struct Brain {
@@ -178,6 +168,17 @@ struct Brain {
     return hexsha(arr.data(),arr.size());
   }
 };
+
+inline std::string reseed_continuation_rngs(std::array<Brain,3>& brains,std::array<FastRng,3>& rngs,uint64_t replicate_seed){
+  if(replicate_seed==0)throw std::invalid_argument("replicate seed must be nonzero");
+  std::array<uint64_t,6> states{};
+  for(int i=0;i<3;i++){
+    rngs[i].state=seedmix(replicate_seed,i,3);
+    brains[i].lesion_rng.state=seedmix(replicate_seed,i,2);
+    states[i]=rngs[i].state;states[3+i]=brains[i].lesion_rng.state;
+  }
+  return hexsha(states.data(),sizeof(states));
+}
 struct ConnectionTarget {
   int agent=-1;
   int layer=0; // 1 = input-to-hidden (w1), 2 = hidden-to-action (w2)
