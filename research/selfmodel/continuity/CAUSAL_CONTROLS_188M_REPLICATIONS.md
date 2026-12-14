@@ -8,7 +8,7 @@ Historische Bytegleichheit des 188M-Checkpoints bleibt `UNVERIFIED`. Der Ausgang
 
 ## Replikate und Kontrollarme
 
-Vorab festgelegte Seeds: 101, 202, 303, 404, 505, 606, 707, 808. Seed 17 ist ausschließlich Pilotmaterial.
+Vorab aus `random.Random(20261214).sample(range(1, 2**32), 8)` (Python 3.12) gezogene Seeds: 395260311, 1308681587, 1469547459, 310440289, 3785977671, 163121215, 1024637813, 708683278. Die Liste wurde vor Ergebnisbeobachtung fixiert. Seed 17 ist ausschließlich Pilotmaterial.
 
 Nach dem strikten Resume-Vertrag werden drei Policy-RNGs und drei Läsions-RNGs mit `seedmix(replicate_seed, agent, stream)` neu initialisiert. Gewichte, Biases, Masken, Läsionszähler, Gedächtnis, Episoden-/Ereigniszähler, Quell-Seed und historische Hash-Kette werden nicht verändert. Alle drei Arme desselben Replikats erhalten dieselben sechs RNG-Startzustände. Die Receipt-SHA `continuation_rng_sha256` bindet diese sechs Zustände; gleiche Seeds müssen in allen Armen dieselbe SHA erzeugen, verschiedene Seeds unterschiedliche.
 
@@ -23,7 +23,7 @@ Jeder Arm läuft von 188M auf 189M Episoden. Gesamtumfang: acht Replikate, 24 ge
 
 Primäre Zielgröße: inkrementeller Gewinnanteil von Agent 2 in der zusätzlichen Million Episoden. Der kumulative 188M-Ausgangszähler wird vor der Berechnung abgezogen. Die Stichprobeneinheit ist das Replikat, niemals die einzelne Episode.
 
-Primäre Kontraste: Baseline minus Freeze sowie Baseline minus Einzelablation. Für beide werden die acht gepaarten Seed-Differenzen, Mittelwert, Median, Stichproben-SD, 95%-t-Intervall (df=7), exakter zweiseitiger gepaarter Vorzeichenwechseltest und Holm-korrigierter p-Wert berichtet. Alle acht Replikate werden ausgewertet; fehlgeschlagene Läufe werden als fehlend dokumentiert und nicht still ersetzt.
+Primäre Kontraste: Baseline minus Freeze sowie Baseline minus Einzelablation. Für beide werden die acht gepaarten Seed-Differenzen, Mittelwert, Median, Stichproben-SD, 95%-t-Intervall (df=7), exakter zweiseitiger gepaarter Vorzeichenwechsel-Permutationstest unter Symmetrie-Nullhypothese und Holm-korrigierter p-Wert berichtet. Alle acht Replikate werden ausgewertet; fehlgeschlagene Läufe werden als fehlend dokumentiert und nicht still ersetzt.
 
 Sekundär und explorativ: Agent-0/1-Gewinnanteile, Unentschieden, effektive Hilfsmatrix, Angriffe auf Agent 2, Updates, aktive Verbindungen und Läsionen.
 
