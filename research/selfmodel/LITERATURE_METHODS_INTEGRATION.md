@@ -23,7 +23,7 @@ Vorab festzulegen sind Zielaktivierung, Eingriffszeitpunkt/-stärke, Sham-Prozed
 Aus der Metakognitionsforschung übernehmen wir zwei getrennte Evidenzebenen:
 
 - **Monitoring:** Vorhersage des eigenen Erfolgs/Zustands vor Ergebnisoffenlegung. Messgrößen: Brier-Score, Log-Loss, Expected Calibration Error (ECE), Kalibrierungskurve und Trennfähigkeit richtiger/falscher Prognosen.
-- **Kontrolle:** dokumentierte Verhaltensänderung nach einer Monitoring-Ausgabe. Messgrößen: Aktionsänderungsrate und – nur bei unabhängig bewertbarer Ground Truth – Nutzenrate der geänderten Aktionen.
+- **Kontrolle:** dokumentierte Verhaltensänderung nach einer Monitoring-Ausgabe. Messgrößen: Gesamt-Aktionsänderungsrate sowie getrennte Aktionsänderungsraten für Monitoring verfügbar/nicht verfügbar. Die Bezugsgruppe jeder Rate muss im Ergebnisfeld explizit stehen. Die Nutzenrate wird nur für geänderte Aktionen mit unabhängig bewertbarem Ground-Truth-Label berechnet.
 
 Eine gute Prognose belegt keine Selbstregulation. Eine Aktionsänderung belegt keinen Nutzen. Ein Nutzenunterschied belegt ohne randomisierte Zuweisung und Runtime-Audit keinen kausalen Effekt.
 
