@@ -1,0 +1,79 @@
+name: ARE SelfModel controlled 150M to 188M continuation
+
+on:
+  push:
+    branches:
+      - research/continuity-resume-188m-20261214
+    paths:
+      - 'research/selfmodel/continuity/**'
+      - '.github/workflows/selfmodel-continuity-resume-188m.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  continuity-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Compile continuity executable and run existing regression suite
+        run: |
+          cd research/selfmodel/continuity
+          g++ -std=c++17 -O3 -Wno-deprecated-declarations -Isrc src/continuous_main.cpp -lcrypto -o triad_continuous
+          g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc continuity_tests/test_continuity.cpp -lcrypto -o continuity_tests/test_continuity
+          g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc continuity_tests/test_dynamic_memory.cpp -lcrypto -o continuity_tests/test_dynamic_memory
+          ./continuity_tests/test_continuity
+          ./continuity_tests/test_dynamic_memory
+          PYTHONPATH=continuity_tests:scripts python -m unittest discover -s continuity_tests -p 'test_*.py' -v
+      - name: Run 150M to 188M continuation regression tests
+        run: |
+          cd research/selfmodel/continuity
+          PYTHONPATH=scripts python -m unittest discover -s continuity_tests -p 'test_resume_150m_to_188m.py' -v
+
+  resume-188-million:
+    needs: continuity-contract
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/continuity-resume-188m-20261214' && contains(github.event.head_commit.message, '[continuity-resume-188m]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 220
+    concurrency:
+      group: are-selfmodel-continuity-resume-188m-20261214
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Compile exact continuity executable
+        run: |
+          cd research/selfmodel/continuity
+          g++ -std=c++17 -O3 -Wno-deprecated-declarations -Isrc src/continuous_main.cpp -lcrypto -o triad_continuous
+          sha256sum triad_continuous
+      - name: Download verified 150M research artifact
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh run download 49306251077 --repo "$GITHUB_REPOSITORY" \
+            --name are-selfmodel-resumed-150m-20261214 \
+            --dir "$RUNNER_TEMP/150m-input"
+      - name: Resume 150M to 188M with dense observation and control snapshots
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python research/selfmodel/continuity/scripts/resume_150m_to_188m.py \
+            --binary research/selfmodel/continuity/triad_continuous \
+            --input-dir "$RUNNER_TEMP/150m-input" \
+            --output-dir "$RUNNER_TEMP/continuity-resume-188m" \
+            --timeout-seconds 12600
+      - name: Upload immutable input, staged checkpoints, receipts and observer logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: are-selfmodel-resumed-188m-20261214
+          path: \${{ runner.temp }}/continuity-resume-188m/**
+          retention-days: 90
+          if-no-files-found: warn
