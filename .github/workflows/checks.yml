@@ -63,6 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         python-version:
           - "3.10"
@@ -411,6 +412,17 @@ jobs:
 
   notebook-checks:
     name: Notebook Checks
+    # Wait until shared model-cache producers finish; still run if tests fail,
+    # but never race them or start the full notebook matrix at once.
+    needs:
+      - compatibility-checks
+      - coverage-test
+      - benchmark-checks
+    if: >-
+      always() &&
+      needs.compatibility-checks.result != 'cancelled' &&
+      needs.coverage-test.result != 'cancelled' &&
+      needs.benchmark-checks.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
