@@ -102,4 +102,8 @@ Stop before training if the checkpoint/source pairing cannot be verified, determ
 
 ## 11. Current execution status
 
-This document is a protocol draft only. No Phase II run, causal intervention, new holdout, runtime validation, or regression suite is claimed as completed. The notebook CI stabilization PR #11 remains a separate prerequisite and must not be merged until every required job and notebook matrix check is green.
+This document remains a protocol draft only. No Phase II run, causal intervention, new holdout, runtime validation, or Phase II regression suite is claimed as completed.
+
+Notebook CI stabilization PR #11 was merged into `main` on 2026-12-14 (merge commit `61e8de510e4abd4cdd6657bd9f03eaf8833350c3`). Its PR-head run #49224138570 completed successfully: 24 jobs succeeded and the two documentation jobs were skipped. The separate post-merge run #49239387412 is not yet green: at the latest job readback, 16 jobs succeeded, MPS Checks was cancelled, two notebook jobs were in progress, and seven notebook jobs were queued. These states are a point-in-time readback, not a final workflow conclusion.
+
+Phase II remains blocked until the post-merge CI gate is resolved and the checkpoint/source preflight in Section 3 passes. The PR merge does not itself authorize a new research run.
