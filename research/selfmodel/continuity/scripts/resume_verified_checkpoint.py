@@ -83,6 +83,39 @@ def validate_input(input_dir: Path, binary: Path) -> tuple[dict, dict]:
     return manifest, receipt
 
 
+def append_result_to_manifest(manifest: dict, receipt: dict) -> dict:
+    """Append the verified final checkpoint to the canonical serial-history manifest."""
+    summary = receipt["summary"]
+    episode = int(summary["episodes_completed"])
+    if episode != 150_000_000:
+        raise ValueError("manifest extension requires the verified 150M receipt")
+    if manifest["completed"][-1]["episode"] != 109_000_000:
+        raise ValueError("manifest extension requires the preserved 109M baseline as latest entry")
+    if any(item.get("episode") == episode for item in manifest["completed"]):
+        raise ValueError("150M manifest entry already exists")
+    manifest["completed"].append({
+        "episode": episode,
+        "checkpoint_archive": "snapshots/state_150000000.bin",
+        "checkpoint_sha256": receipt["snapshot_sha256"],
+        "observer_sha256": receipt["observer_sha256"],
+        "receipt": "receipt_150000000.json",
+        "rolling_event_sha256": summary["rolling_event_sha256"],
+        "stage_elapsed_seconds": summary["elapsed_seconds"],
+        "agents": [{
+            "name": agent["name"],
+            "wins": agent["wins"],
+            "losses": agent["losses"],
+            "active_connections": agent["active_connections"],
+            "damage_events": agent["damage_events"],
+            "helped_by": agent["helped_by"],
+            "harmed_by": agent["harmed_by"],
+            "weights_sha256": agent["weights_sha256"],
+            "mask_sha256": agent["mask_sha256"],
+        } for agent in summary["agents"]],
+    })
+    return manifest
+
+
 def run_resume(*, binary: Path, input_dir: Path, output_dir: Path,
                target_episodes: int = 150_000_000, timeout_seconds: int = 12_600) -> dict:
     if target_episodes != 150_000_000:
@@ -142,6 +175,10 @@ def run_resume(*, binary: Path, input_dir: Path, output_dir: Path,
         shutil.copyfile(checkpoint, output_dir / "snapshots" / "state_150000000.bin")
         if sha256_file(output_dir / "snapshots" / "state_150000000.bin") != receipt["snapshot_sha256"]:
             raise ValueError("archived 150M checkpoint SHA mismatch")
+        manifest = append_result_to_manifest(manifest, receipt)
+        (output_dir / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
         result = {
             "schema": "are-selfmodel-resume-manifest-1",
             "classification": "reconstructed continuation from verified 109M baseline",
