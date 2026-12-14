@@ -71,9 +71,7 @@ class MetacognitionTests(unittest.TestCase):
         self.assertIsNone(control["action_benefit_rate_monitoring_hidden"])
 
     def test_perfect_forecasts_have_zero_brier_and_ece(self):
-        result = analyze_metacognition_trials(
-            [row("a", 1.0, True), row("b", 0.0, False)]
-        )
+        result = analyze_metacognition_trials([row("a", 1.0, True), row("b", 0.0, False)])
         self.assertEqual(result["monitoring"]["available"]["brier_score"], 0.0)
         self.assertEqual(result["monitoring"]["available"]["ece"], 0.0)
 
@@ -91,9 +89,7 @@ class MetacognitionTests(unittest.TestCase):
 
     def test_rejects_benefit_label_without_action(self):
         with self.assertRaisesRegex(ValueError, "requires action_changed"):
-            analyze_metacognition_trials(
-                [row("a", 0.5, True, changed=False, beneficial=True)]
-            )
+            analyze_metacognition_trials([row("a", 0.5, True, changed=False, beneficial=True)])
 
     def test_rejects_unknown_fields(self):
         bad = row("a", 0.5, True)
