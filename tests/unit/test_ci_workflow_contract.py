@@ -9,9 +9,7 @@ def _checks_workflow() -> str:
 
 
 def _notebook_job(workflow: str) -> str:
-    return workflow.split("  notebook-checks:\n", 1)[1].split(
-        "\n  build-docs:", 1
-    )[0]
+    return workflow.split("  notebook-checks:\n", 1)[1].split("\n  build-docs:", 1)[0]
 
 
 def test_ci_uses_environment_token_without_repeated_hf_login() -> None:
