@@ -35,6 +35,31 @@ class MetacognitionTests(unittest.TestCase):
             1.0,
         )
 
+    def test_action_change_rates_use_explicit_monitoring_cohorts(self):
+        result = analyze_metacognition_trials(
+            [
+                row("available-change", 0.8, True, available=True, changed=True, beneficial=True),
+                row("available-stable", 0.7, True, available=True, changed=False),
+                row("hidden-change", 0.2, False, available=False, changed=True, beneficial=False),
+                row("hidden-stable", 0.1, False, available=False, changed=False),
+            ]
+        )
+        control = result["control"]
+        self.assertEqual(control["n_action_changes"], 2)
+        self.assertEqual(control["n_monitoring_available"], 2)
+        self.assertEqual(control["n_monitoring_hidden"], 2)
+        self.assertEqual(control["action_change_rate_overall"], 0.5)
+        self.assertEqual(control["action_change_rate_monitoring_available"], 0.5)
+        self.assertEqual(control["action_change_rate_monitoring_hidden"], 0.5)
+        self.assertEqual(control["action_benefit_rate_among_changed_with_labels"], 0.5)
+
+    def test_action_change_rates_are_none_for_empty_cohort(self):
+        result = analyze_metacognition_trials([row("hidden", 0.5, True, available=False)])
+        control = result["control"]
+        self.assertIsNone(control["action_change_rate_monitoring_available"])
+        self.assertEqual(control["action_change_rate_monitoring_hidden"], 0.0)
+        self.assertEqual(control["action_change_rate_overall"], 0.0)
+
     def test_perfect_forecasts_have_zero_brier_and_ece(self):
         result = analyze_metacognition_trials([row("a", 1.0, True), row("b", 0.0, False)])
         self.assertEqual(result["monitoring"]["available"]["brier_score"], 0.0)
