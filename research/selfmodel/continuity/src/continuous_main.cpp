@@ -78,11 +78,11 @@ int main(int argc,char**argv) {
       const auto selected=triad::select_strongest_active_connection(brains);
       const auto& brain=brains[selected.agent];
       std::cout<<std::setprecision(17)
-        <<"{\\"schema\\":\\"are-selfmodel-ablation-plan-1\\",\\"agent\\":"<<selected.agent
-        <<",\\"layer\\":\\""<<(selected.layer==1?"w1":"w2")<<"\\",\\"row\\":"<<selected.row
-        <<",\\"col\\":"<<selected.col<<",\\"weight_before\\":"<<selected.weight
-        <<",\\"weights_sha256_before\\":\\""<<brain.weight_sha()
-        <<"\\",\\"mask_sha256_before\\":\\""<<brain.mask_sha()<<"\\"}\\n";
+        <<"{\"schema\":\"are-selfmodel-ablation-plan-1\",\"agent\":"<<selected.agent
+        <<",\"layer\":\""<<(selected.layer==1?"w1":"w2")<<"\",\"row\":"<<selected.row
+        <<",\"col\":"<<selected.col<<",\"weight_before\":"<<selected.weight
+        <<",\"weights_sha256_before\":\""<<brain.weight_sha()
+        <<"\",\"mask_sha256_before\":\""<<brain.mask_sha()<<"\"}\n";
       return 0;
     }
     auto summary=triad::simulate_continuous(seed,arm,target,max_rounds,damage_interval,
