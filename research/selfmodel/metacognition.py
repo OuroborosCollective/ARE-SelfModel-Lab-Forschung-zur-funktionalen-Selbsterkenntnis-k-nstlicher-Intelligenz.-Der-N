@@ -145,10 +145,14 @@ def analyze_metacognition_trials(
             "hidden": _calibration(hidden, bins),
         },
         "control": {
-            "action_change_rate": rate(monitoring, "action_changed"),
+            "action_change_rate_overall": rate(rows, "action_changed"),
+            "action_change_rate_monitoring_available": rate(monitoring, "action_changed"),
+            "action_change_rate_monitoring_hidden": rate(hidden, "action_changed"),
             "action_benefit_rate_among_changed_with_labels": rate(assessed, "action_beneficial"),
             "n_action_changes": len(changed),
             "n_benefit_labels": len(assessed),
+            "n_monitoring_available": len(monitoring),
+            "n_monitoring_hidden": len(hidden),
         },
         "interpretation_limit": (
             "Forecast calibration measures predictive monitoring, not privileged "
