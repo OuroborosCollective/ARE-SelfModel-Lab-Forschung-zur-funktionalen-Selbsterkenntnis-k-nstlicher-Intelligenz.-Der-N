@@ -146,14 +146,16 @@ inline void observe_episode_end(std::ostream& out,uint64_t ep,int winner,const s
 }
 } // namespace detail
 
-inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t target_episodes,int max_rounds,int damage_interval,uint64_t checkpoint_every,const std::string& checkpoint_path,const std::string& observer_path,uint64_t observer_every,const std::string& resume_path,bool freeze_learning_after_resume=false,const ConnectionTarget* ablation_target=nullptr){
+inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t target_episodes,int max_rounds,int damage_interval,uint64_t checkpoint_every,const std::string& checkpoint_path,const std::string& observer_path,uint64_t observer_every,const std::string& resume_path,bool freeze_learning_after_resume=false,const ConnectionTarget* ablation_target=nullptr,bool fork_continuation_rngs=false,uint64_t replicate_seed=0){
   bool learn=true,remember=true,damage=true;
   if(arm=="adaptive_damage"){}else if(arm=="adaptive_intact")damage=false;
   else if(arm=="adaptive_amnesia")remember=false;
   else if(arm=="frozen_damage")learn=false;
   else throw std::invalid_argument("unknown arm");
   if(target_episodes<1||target_episodes>200000000ULL||max_rounds<1||max_rounds>120||damage_interval<1||damage_interval>100000000||checkpoint_every<1||observer_every>100000000ULL)throw std::invalid_argument("invalid bounded settings");
-  if((freeze_learning_after_resume||ablation_target!=nullptr)&&resume_path.empty())throw std::invalid_argument("control interventions are only valid after a verified resume");
+  if((freeze_learning_after_resume||ablation_target!=nullptr||fork_continuation_rngs)&&resume_path.empty())throw std::invalid_argument("control interventions and RNG forks are only valid after a verified resume");
+  if(fork_continuation_rngs&&replicate_seed==0)throw std::invalid_argument("RNG fork requires a nonzero replicate seed");
+  if(!fork_continuation_rngs&&replicate_seed!=0)throw std::invalid_argument("replicate seed requires explicit RNG fork");
   if(freeze_learning_after_resume&&ablation_target!=nullptr)throw std::invalid_argument("learning freeze and connection ablation require separate control arms");
   if(!observer_path.empty()&&observer_every==0)throw std::invalid_argument("observer_every must be positive for observer path");
   if(!observer_path.empty() && (!checkpoint_path.empty()&&observer_path==checkpoint_path || !resume_path.empty()&&observer_path==resume_path))throw std::invalid_argument("observer and checkpoint paths collide");
@@ -163,6 +165,10 @@ inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t
   SHA256_CTX hasher{};SHA256_Init(&hasher);
   Summary s;s.seed=seed;s.arm=arm;s.max_rounds=max_rounds;s.damage_interval=damage_interval;s.dynamic_memory_enabled=true;
   if(!resume_path.empty())detail::read_checkpoint(resume_path,seed,s,brains,rngs,hasher,freeze_learning_after_resume);
+  if(fork_continuation_rngs){
+    s.replicate_seed=replicate_seed;s.continuation_rng_forked=true;
+    s.continuation_rng_sha256=reseed_continuation_rngs(brains,rngs,replicate_seed);
+  }
   s.learning_frozen_after_resume=freeze_learning_after_resume;
   if(ablation_target)s.ablation=apply_single_ablation(brains,*ablation_target);
   if(target_episodes<s.episodes)throw std::runtime_error("target episodes smaller than checkpoint episode");
