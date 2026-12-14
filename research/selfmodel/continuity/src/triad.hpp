@@ -256,7 +256,7 @@ struct Summary{
     for(int i=0;i<3;i++){
       if(i)out<<',';const auto&a=agents[i];
       out<<"{\"name\":\""<<names[i]<<"\",\"wins\":"<<a.wins<<",\"losses\":"<<a.losses
-         <<",\"draws\":"<<a.draws<<",\"updates\":"<<a.updates<<",\"damage_events\":"<<a.lesions
+         <<",\"draws\":"<<a.draws<<",\"updates\":"<<a.updates<<",\"damage_events\":"<<(a.lesions-(ablation.applied&&ablation.agent==i?1:0))
          <<",\"active_connections\":"<<a.active<<",\"helped_by\":"<<enc_u64(a.helped_by)
          <<",\"harmed_by\":"<<enc_u64(a.harmed_by)<<",\"helped_other\":"<<enc_u64(a.helped_other)
          <<",\"helper_swap_L1\":"<<a.helper_swap_L1
