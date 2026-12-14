@@ -55,6 +55,16 @@ struct FastRng {
 inline uint64_t seedmix(uint64_t seed,int id,int stream){
   FastRng r(seed ^ (static_cast<uint64_t>(id+7)*0x9e3779b97f4a7c15ULL) ^ (static_cast<uint64_t>(stream+17)*0xbf58476d1ce4e5b9ULL));return r.u64();
 }
+inline std::string reseed_continuation_rngs(std::array<Brain,3>& brains,std::array<FastRng,3>& rngs,uint64_t replicate_seed){
+  if(replicate_seed==0)throw std::invalid_argument("replicate seed must be nonzero");
+  std::array<uint64_t,6> states{};
+  for(int i=0;i<3;i++){
+    rngs[i].state=seedmix(replicate_seed,i,3);
+    brains[i].lesion_rng.state=seedmix(replicate_seed,i,2);
+    states[i]=rngs[i].state;states[3+i]=brains[i].lesion_rng.state;
+  }
+  return hexsha(states.data(),sizeof(states));
+}
 inline std::string hexsha(const void* data,size_t n){unsigned char b[SHA256_DIGEST_LENGTH];SHA256(reinterpret_cast<const unsigned char*>(data),n,b);constexpr char hex[]="0123456789abcdef";std::string out;out.reserve(64);for(unsigned char v:b){out+=hex[v>>4];out+=hex[v&15];}return out;}
 struct Trace {std::array<double,F> x{}; std::array<double,H> hidden{};std::array<double,A> p{};int action=0;};
 struct Brain {
@@ -242,6 +252,7 @@ struct Summary{
   std::array<std::array<uint64_t,3>,3> effective_aid_matrix{},attack_matrix{};
   AgentResult agents[3];std::string arm;uint64_t seed=0;int max_rounds=0,damage_interval=0;
   double elapsed_seconds=0;std::string event_rolling_sha256;bool dynamic_memory_enabled=false;bool learning_frozen_after_resume=false;AblationRecord ablation;
+  uint64_t replicate_seed=0;bool continuation_rng_forked=false;std::string continuation_rng_sha256;
   std::string to_json()const{
     std::ostringstream out;out<<std::setprecision(14);
     out<<"{\"schema\":\"are-selfmodel-three-brains-cpp-v1\",\"arm\":\""<<arm<<"\",\"seed\":"<<seed
@@ -267,6 +278,8 @@ struct Summary{
        <<",\"evidence_level\":\"deterministic_nonlinguistic_cpp_neural_policies\",\"real_process_kills\":false"
        <<",\"subjective_experience_measured\":false,\"consciousness_inferred\":false,\"memory_features_clip_at_8\":"<<(dynamic_memory_enabled?"false":"true")
        <<",\"dynamic_recency_memory\":"<<(dynamic_memory_enabled?"true":"false")<<",\"learning_frozen_after_resume\":"<<(learning_frozen_after_resume?"true":"false")
+       <<",\"replicate_seed\":"<<replicate_seed<<",\"continuation_rng_forked\":"<<(continuation_rng_forked?"true":"false")
+       <<",\"continuation_rng_sha256\":\""<<continuation_rng_sha256<<"\""
        <<",\"ablation\":{\"applied\":"<<(ablation.applied?"true":"false");
     if(ablation.applied){
       out<<",\"agent\":"<<ablation.agent<<",\"layer\":\""<<(ablation.layer==1?"w1":"w2")<<"\""
