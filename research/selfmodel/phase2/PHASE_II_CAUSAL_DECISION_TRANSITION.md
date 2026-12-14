@@ -21,12 +21,12 @@ The readback reports:
 - The documented observer material includes 1,200 pre-decision observations and 200 post-update states.
 - The social holdout was a separate evaluation and failed its behavioral target (`FAILED_BEHAVIORAL_SOCIAL_TRANSFER`).
 
-The original 109M checkpoint SHA-256 recorded in the historical evidence is `01e0c495a110689fce4c87420a01e948a27952924575d543fa5bda136e2c3820`. The historical Action artifacts had 30-day retention and are no longer available from the original runs. A readback or checksum is not a substitute for missing raw bytes.
+The original 109M checkpoint SHA-256 recorded in the historical evidence is `01e0c495a110689fce4c87420a01e948a27952924575d543fa5bda136e2c3820`. The final 200M checkpoint SHA-256 is `a094d818be545d2f7c06c50c0ee7aacdee4ac60a72cbdaddf35f15d3ed920d92`. These are historical digest records, not recovered checkpoint bytes. GitHub Actions artifact queries for the historical resume run #40362499818 and social-holdout run #40365587208 currently return no artifacts. The 30-day artifact retention has elapsed; exact continuation cannot be claimed unless the raw checkpoint files are found in another durable source.
 
 ## 3. Preflight — do not start training before this passes
 
 1. Pin the exact source commit, dependency lock, environment, model configuration, observer schema, and preprocessing version.
-2. Inventory checkpoint files and independently verify their SHA-256 hashes.
+2. Inventory checkpoint files and independently verify their SHA-256 hashes against the recorded values.
 3. Determine whether the 150M checkpoint bytes still exist in a durable location. If not, mark exact continuation as blocked.
 4. Verify the 200M readback against available source metadata. Record any discrepancy rather than silently reconciling it.
 5. Define deterministic replay inputs and verify that the same checkpoint, environment, RNG state, and observation reproduce the same action distribution.
@@ -104,8 +104,10 @@ Stop before training if the checkpoint/source pairing cannot be verified, determ
 
 This document remains a protocol draft only. No Phase II run, causal intervention, new holdout, runtime validation, or Phase II regression suite is claimed as completed.
 
-Notebook CI stabilization PR #11 was merged into `main` on 2026-12-14 (merge commit `61e8de510e4abd4cdd6657bd9f03eaf8833350c3`). Its PR-head run #49224138570 completed successfully: 24 jobs succeeded and the two documentation jobs were skipped. The separate post-merge run #49239387412 has now completed with conclusion `failure`: 24 jobs succeeded and only MPS Checks was `cancelled`. The MPS job returned no step summaries and its log download returned `BlobNotFound`, so the cancellation cause is unknown. All notebook checks completed successfully. This is not a green post-merge gate.
+Notebook CI stabilization PR #11 was merged into `main` on 2026-12-14 (merge commit `61e8de510e4abd4cdd6657bd9f03eaf8833350c3`). Its PR-head run #49224138570 completed successfully: 24 jobs succeeded and the two documentation jobs were skipped. The separate post-merge run #49239387412 completed with conclusion `failure`: 24 jobs succeeded and only MPS Checks was `cancelled`. The MPS job returned no step summaries and its log download returned `BlobNotFound`, so the cancellation cause is unknown. This is not a green post-merge gate.
 
-The documentation correction is tracked separately in PR #12 (head `84d993a069ffb565aad2cc25a0cd0343bf460731`). Its run #49252014220 was still `in_progress` at the latest readback: six jobs succeeded, Full Code Coverage and Python 3.12 were in progress, and MPS Checks was cancelled. A targeted MPS retry was rejected because the workflow run was still active. PR #12 remains open; its checks must complete before merge.
+The documentation correction is tracked in PR [#12](https://github.com/OuroborosCollective/ARE-SelfModel-Lab-Forschung-zur-funktionalen-Selbsterkenntnis-k-nstlicher-intelligenz.-der-n/pull/12), branch `docs/phase2-ci-status-2026-12-14`, current head `ebaf0606be575332275686198c55592f01429ccc`. The earlier Checks run #49252014220 for a prior head has completed with cancellations: Python 3.12, Full Code Coverage, MPS, Notebook Checks, Deploy Docs, and Build Docs were cancelled; Python 3.10, 3.11, Benchmark, Type, Format, and Docstring succeeded. It must not be described as still in progress or as green.
 
-Phase II remains blocked until the post-merge MPS cancellation is resolved and the checkpoint/source preflight in Section 3 passes. The PR merge does not itself authorize a new research run.
+For the current PR head, unit-test run #49262031489 succeeded. The main Checks run #49262031662 is still running: Benchmark, Docstring, Type, and Format have succeeded; Python 3.10 and 3.11 and Full Code Coverage are in progress; Python 3.12 and MPS are queued. This is not yet a completed green CI gate. PR #12 remains open and unmerged.
+
+Phase II remains blocked until the post-merge MPS cancellation is resolved and the checkpoint/source preflight in Section 3 passes. The historical resume run #40362499818 and social-holdout run #40365587208 currently expose no downloadable Actions artifacts. The merge of PR #11 and the successful unit-test run do not authorize a new research run.
