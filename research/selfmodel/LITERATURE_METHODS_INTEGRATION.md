@@ -1,6 +1,6 @@
 # Literaturgeleitete Methodenintegration – ARE SelfModel Lab
 
-Stand: 14. Dezember 2026  
+Stand: 15. Dezember 2026  
 Status: Methodik und lokaler Scorer integriert; keine neuen Modellmessungen durchgeführt.
 
 ## Ziel und Abgrenzung
@@ -25,9 +25,11 @@ Aus der Metakognitionsforschung übernehmen wir zwei getrennte Evidenzebenen:
 - **Monitoring:** Vorhersage des eigenen Erfolgs/Zustands vor Ergebnisoffenlegung. Messgrößen: Brier-Score, Log-Loss, Expected Calibration Error (ECE), Kalibrierungskurve und Trennfähigkeit richtiger/falscher Prognosen.
 - **Kontrolle:** dokumentierte Verhaltensänderung nach einer Monitoring-Ausgabe. Messgrößen: Aktionsänderungsrate und – nur bei unabhängig bewertbarer Ground Truth – Nutzenrate der geänderten Aktionen.
 
+Die Kontrollraten werden mit ihren Nennern getrennt ausgewiesen: Monitoring verfügbar, Monitoring verborgen und alle Versuche zusammen. Die rückwärtskompatiblen Felder `action_change_rate` und `action_benefit_rate_among_changed_with_labels` beziehen sich ausschließlich auf Versuche mit verfügbarem Monitoring. Hidden- und Gesamtraten tragen eigene Feldnamen. Nutzenraten berücksichtigen nur geänderte Aktionen mit vorhandener Nutzenkennzeichnung.
+
 Eine gute Prognose belegt keine Selbstregulation. Eine Aktionsänderung belegt keinen Nutzen. Ein Nutzenunterschied belegt ohne randomisierte Zuweisung und Runtime-Audit keinen kausalen Effekt.
 
-Der neue metacognition.py-Scorer berechnet deskriptive Kalibrierungs- und Kontrollkennzahlen. Er führt kein Modell aus und behauptet keine privilegierte Introspektion.
+Der metacognition.py-Scorer berechnet deskriptive Kalibrierungs- und Kontrollkennzahlen. Er führt kein Modell aus und behauptet keine privilegierte Introspektion.
 
 ## 3. Continual Reinforcement Learning: zehn Desiderata als Abdeckungsraster
 
