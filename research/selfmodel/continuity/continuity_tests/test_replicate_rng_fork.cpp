@@ -14,7 +14,7 @@ int main(){
   namespace fs=std::filesystem;const auto dir=fs::temp_directory_path()/"are-selfmodel-replicate-rng-fork";
   fs::remove_all(dir);fs::create_directories(dir);const auto checkpoint=(dir/"source.bin").string();
   (void)simulate_continuous(17,"adaptive_damage",100,15,1000000,100,checkpoint,"",0,"");
-  std::array<FastRng,3> ra{},rb{},rc{};auto a=load_state(checkpoint,ra);auto b=load_state(checkpoint,rb);auto c=load_state(checkpoint,rc);
+  std::array<FastRng,3> ra={FastRng(1),FastRng(2),FastRng(3)},rb={FastRng(1),FastRng(2),FastRng(3)},rc={FastRng(1),FastRng(2),FastRng(3)};auto a=load_state(checkpoint,ra);auto b=load_state(checkpoint,rb);auto c=load_state(checkpoint,rc);
   const auto weights=a[0].weight_sha()+a[1].weight_sha()+a[2].weight_sha();
   const auto masks=a[0].mask_sha()+a[1].mask_sha()+a[2].mask_sha();
   const auto updates=a[0].updates+a[1].updates+a[2].updates;
