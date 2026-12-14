@@ -39,9 +39,19 @@ inline void pack_brain(Buffer& b,const Brain& x){
   b.put(x.wins);b.put(x.losses);b.put(x.draws);b.put(x.updates);b.put(x.lesions);
   b.put(x.lesion_rng.state);
 }
-inline void unpack_brain(Buffer& b,Brain& x){
-  if(b.get<int32_t>()!=x.identity || b.get<uint8_t>()!=x.learning || b.get<uint8_t>()!=x.remember || b.get<uint8_t>()!=x.damage || b.get<uint8_t>()!=x.dynamic_memory)
+inline void unpack_brain(Buffer& b,Brain& x,bool freeze_learning_after_resume=false){
+  const int32_t saved_identity=b.get<int32_t>();
+  const uint8_t saved_learning=b.get<uint8_t>();
+  const uint8_t saved_remember=b.get<uint8_t>();
+  const uint8_t saved_damage=b.get<uint8_t>();
+  const uint8_t saved_dynamic_memory=b.get<uint8_t>();
+  if(saved_learning>1||saved_remember>1||saved_damage>1||saved_dynamic_memory>1)
+    throw std::runtime_error("invalid checkpoint policy flag");
+  if(saved_identity!=x.identity || (!freeze_learning_after_resume && saved_learning!=static_cast<uint8_t>(x.learning)) ||
+     saved_remember!=static_cast<uint8_t>(x.remember) || saved_damage!=static_cast<uint8_t>(x.damage) ||
+     saved_dynamic_memory!=static_cast<uint8_t>(x.dynamic_memory))
     throw std::runtime_error("checkpoint agent policy mismatch");
+  if(freeze_learning_after_resume)x.learning=false;
   for(int j=0;j<H;j++)for(int i=0;i<F;i++)x.w1[j][i]=b.get<double>();
   for(int a=0;a<A;a++)for(int j=0;j<H;j++)x.w2[a][j]=b.get<double>();
   for(double& v:x.b1)v=b.get<double>();for(double& v:x.b2)v=b.get<double>();
@@ -88,7 +98,7 @@ inline void write_checkpoint(const std::string& path,uint64_t seed,const Summary
   {std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)throw std::runtime_error("cannot create checkpoint");out.write(reinterpret_cast<const char*>(b.bytes.data()),static_cast<std::streamsize>(b.bytes.size()));out.flush();if(!out)throw std::runtime_error("cannot write complete checkpoint");}
   fs::rename(temp,file);
 }
-inline void read_checkpoint(const std::string& path,uint64_t seed,Summary& s,std::array<Brain,3>& brains,std::array<FastRng,3>& rngs,SHA256_CTX& hasher){
+inline void read_checkpoint(const std::string& path,uint64_t seed,Summary& s,std::array<Brain,3>& brains,std::array<FastRng,3>& rngs,SHA256_CTX& hasher,bool freeze_learning_after_resume=false){
   std::ifstream in(path,std::ios::binary|std::ios::ate);if(!in)throw std::runtime_error("checkpoint not found");
   auto sz=in.tellg();if(sz<100||sz>65536)throw std::runtime_error("checkpoint size invalid");
   Buffer b;b.bytes.resize(static_cast<size_t>(sz));in.seekg(0);in.read(reinterpret_cast<char*>(b.bytes.data()),sz);if(!in)throw std::runtime_error("cannot read checkpoint");
@@ -100,7 +110,7 @@ inline void read_checkpoint(const std::string& path,uint64_t seed,Summary& s,std
   if(b.get<uint64_t>()!=OPENSSL_VERSION_NUMBER || b.get<uint32_t>()!=sizeof(SHA256_CTX)||b.get<uint32_t>()!=sizeof(double))throw std::runtime_error("checkpoint runtime ABI mismatch");
   if(b.get<uint64_t>()!=seed || b.get_str()!=s.arm || b.get<int32_t>()!=s.max_rounds || b.get<int32_t>()!=s.damage_interval)throw std::runtime_error("checkpoint simulation config mismatch");
   unpack_summary(b,s);
-  for(auto&x:brains)unpack_brain(b,x);
+  for(auto&x:brains)unpack_brain(b,x,freeze_learning_after_resume);
   for(auto&r:rngs)r.state=b.get<uint64_t>();
   hasher=b.get<SHA256_CTX>();
   if(b.position!=b.bytes.size())throw std::runtime_error("checkpoint trailing data");
@@ -136,13 +146,14 @@ inline void observe_episode_end(std::ostream& out,uint64_t ep,int winner,const s
 }
 } // namespace detail
 
-inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t target_episodes,int max_rounds,int damage_interval,uint64_t checkpoint_every,const std::string& checkpoint_path,const std::string& observer_path,uint64_t observer_every,const std::string& resume_path){
+inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t target_episodes,int max_rounds,int damage_interval,uint64_t checkpoint_every,const std::string& checkpoint_path,const std::string& observer_path,uint64_t observer_every,const std::string& resume_path,bool freeze_learning_after_resume=false){
   bool learn=true,remember=true,damage=true;
   if(arm=="adaptive_damage"){}else if(arm=="adaptive_intact")damage=false;
   else if(arm=="adaptive_amnesia")remember=false;
   else if(arm=="frozen_damage")learn=false;
   else throw std::invalid_argument("unknown arm");
   if(target_episodes<1||target_episodes>200000000ULL||max_rounds<1||max_rounds>120||damage_interval<1||damage_interval>100000000||checkpoint_every<1||observer_every>100000000ULL)throw std::invalid_argument("invalid bounded settings");
+  if(freeze_learning_after_resume&&resume_path.empty())throw std::invalid_argument("learning freeze is only valid after a verified resume");
   if(!observer_path.empty()&&observer_every==0)throw std::invalid_argument("observer_every must be positive for observer path");
   if(!observer_path.empty() && (!checkpoint_path.empty()&&observer_path==checkpoint_path || !resume_path.empty()&&observer_path==resume_path))throw std::invalid_argument("observer and checkpoint paths collide");
   std::array<Brain,3> brains={Brain(0,seed,learn,remember,damage,max_rounds),Brain(1,seed,learn,remember,damage,max_rounds),Brain(2,seed,learn,remember,damage,max_rounds)};
@@ -150,7 +161,8 @@ inline Summary simulate_continuous(uint64_t seed,const std::string& arm,uint64_t
   for(auto& b:brains)b.dynamic_memory=true;
   SHA256_CTX hasher{};SHA256_Init(&hasher);
   Summary s;s.seed=seed;s.arm=arm;s.max_rounds=max_rounds;s.damage_interval=damage_interval;s.dynamic_memory_enabled=true;
-  if(!resume_path.empty())detail::read_checkpoint(resume_path,seed,s,brains,rngs,hasher);
+  if(!resume_path.empty())detail::read_checkpoint(resume_path,seed,s,brains,rngs,hasher,freeze_learning_after_resume);
+  s.learning_frozen_after_resume=freeze_learning_after_resume;
   if(target_episodes<s.episodes)throw std::runtime_error("target episodes smaller than checkpoint episode");
   std::ofstream observer;
   if(!observer_path.empty()){
