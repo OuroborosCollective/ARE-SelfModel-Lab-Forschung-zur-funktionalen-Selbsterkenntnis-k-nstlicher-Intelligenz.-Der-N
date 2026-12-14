@@ -83,3 +83,5 @@ jobs:
 # Authorized pilot launch after control-contract CI success run 49360837946.
 
 # Regression retrigger after correcting floating-point assertion tolerance.
+
+# Revalidate fixed-seed replication manifest and paired analysis after pre-registration.
