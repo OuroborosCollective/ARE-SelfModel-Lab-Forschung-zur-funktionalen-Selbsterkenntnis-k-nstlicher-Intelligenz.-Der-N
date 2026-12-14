@@ -218,7 +218,11 @@ inline AblationRecord apply_single_ablation(std::array<Brain,3>& brains,const Co
   record.weights_sha256_before=brain.weight_sha();record.mask_sha256_before=brain.mask_sha();
   *mask=false;*weight=0.0;brain.lesions++;
   record.weights_sha256_after=brain.weight_sha();record.mask_sha256_after=brain.mask_sha();
-  if(brain.active()+static_cast<int>(brain.lesions)!=C)throw std::runtime_error("ablation lesion invariant violated");
+  int active_masks=0;
+  for(int row=0;row<H;row++)for(int col=0;col<F;col++)active_masks+=brain.m1[row][col]?1:0;
+  for(int row=0;row<A;row++)for(int col=0;col<H;col++)active_masks+=brain.m2[row][col]?1:0;
+  if(active_masks!=brain.active()||active_masks+static_cast<int>(brain.lesions)!=C)
+    throw std::runtime_error("ablation lesion invariant violated");
   return record;
 }
 struct AgentResult {
@@ -266,7 +270,7 @@ struct Summary{
        <<",\"ablation\":{\"applied\":"<<(ablation.applied?"true":"false");
     if(ablation.applied){
       out<<",\"agent\":"<<ablation.agent<<",\"layer\":\""<<(ablation.layer==1?"w1":"w2")<<"\""
-         <<",\"row\":"<<ablation.row<<",\"col\":"<<ablation.col<<",\"weight_before\":"<<ablation.weight_before
+         <<",\"row\":"<<ablation.row<<",\"col\":"<<ablation.col<<",\"weight_before\":"<<std::setprecision(17)<<ablation.weight_before
          <<",\"weights_sha256_before\":\""<<ablation.weights_sha256_before<<"\""
          <<",\"mask_sha256_before\":\""<<ablation.mask_sha256_before<<"\""
          <<",\"weights_sha256_after\":\""<<ablation.weights_sha256_after<<"\""
