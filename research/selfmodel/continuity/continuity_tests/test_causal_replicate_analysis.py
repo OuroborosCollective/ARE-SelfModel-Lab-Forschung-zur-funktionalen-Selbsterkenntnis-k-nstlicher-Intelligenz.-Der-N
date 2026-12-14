@@ -21,8 +21,8 @@ class ReplicateAnalysisTests(unittest.TestCase):
             results[str(seed)] = arms
         analysis = analyze_replicates(results, source, 100)
         self.assertEqual(analysis["replicate_level_rates"]["101"]["baseline"], 0.6)
-        self.assertEqual(analysis["contrasts"]["baseline_minus_frozen_learning"]["mean_difference"], 0.1)
-        self.assertEqual(analysis["contrasts"]["baseline_minus_single_ablation"]["mean_difference"], 0.2)
+        self.assertAlmostEqual(analysis["contrasts"]["baseline_minus_frozen_learning"]["mean_difference"], 0.1)
+        self.assertAlmostEqual(analysis["contrasts"]["baseline_minus_single_ablation"]["mean_difference"], 0.2)
 
     def test_rejects_missing_replicate(self):
         with self.assertRaises(ValueError):
