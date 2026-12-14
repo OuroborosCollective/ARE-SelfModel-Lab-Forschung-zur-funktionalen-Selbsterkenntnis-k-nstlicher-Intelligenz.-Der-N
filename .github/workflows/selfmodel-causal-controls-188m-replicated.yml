@@ -1,0 +1,64 @@
+name: ARE SelfModel pre-registered 188M replications
+
+on:
+  push:
+    branches:
+      - research/causal-controls-188m-20261214
+    paths:
+      - 'research/selfmodel/continuity/**'
+      - '.github/workflows/selfmodel-causal-controls-188m-replicated.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run-replicated-controls:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/causal-controls-188m-20261214' && contains(github.event.head_commit.message, '[selfmodel-causal-controls-188m-replicated]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 220
+    concurrency:
+      group: are-selfmodel-causal-controls-188m-replicated-20261214
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Download immutable verified 188M source checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49349852405 --repo "$GITHUB_REPOSITORY" \
+            --name are-selfmodel-resumed-188m-20261214 \
+            --dir "$RUNNER_TEMP/188m-input"
+      - name: Compile replicated-control executable and contracts
+        run: |
+          cd research/selfmodel/continuity
+          g++ -std=c++17 -O3 -Wno-deprecated-declarations -Isrc src/continuous_main.cpp -lcrypto -o triad_continuous
+          sha256sum triad_continuous
+          for test in test_continuity test_dynamic_memory test_freeze_learning_resume test_single_connection_ablation test_replicate_rng_fork; do
+            g++ -std=c++17 -O2 -Wno-deprecated-declarations -Isrc "continuity_tests/${test}.cpp" -lcrypto -o "continuity_tests/${test}"
+            "continuity_tests/${test}"
+          done
+      - name: Run existing Python regression suite
+        run: |
+          cd research/selfmodel/continuity
+          PYTHONPATH=continuity_tests:scripts python -m unittest discover -s continuity_tests -p 'test_*.py' -v
+      - name: Run eight pre-registered matched RNG-fork replications
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python research/selfmodel/continuity/scripts/run_causal_controls_188m_replicated.py \
+            --binary research/selfmodel/continuity/triad_continuous \
+            --input-dir "$RUNNER_TEMP/188m-input" \
+            --output-dir "$RUNNER_TEMP/causal-controls-188m-replicated" \
+            --timeout-seconds 3600
+      - name: Upload source, all 24 arm receipts and observer audits
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: are-selfmodel-causal-controls-188m-replicated-20261214
+          path: ${{ runner.temp }}/causal-controls-188m-replicated/**
+          retention-days: 90
+          if-no-files-found: warn
