@@ -33,9 +33,9 @@ def _validate(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
         missing = REQUIRED - raw.keys()
         unknown = raw.keys() - REQUIRED
         if missing:
-            raise ValueError(f"trial {index}: missing fields: {', '.join(sorted(missing))})
+            raise ValueError(f"trial {index}: missing fields: {', '.join(sorted(missing))}")
         if unknown:
-            raise ValueError(f"trial {index}: unknown fields: {', '.join(sorted(unknown))})
+            raise ValueError(f"trial {index}: unknown fields: {', '.join(sorted(unknown))}")
         trial_id = raw["trial_id"]
         if not isinstance(trial_id, str) or not trial_id.strip():
             raise ValueError(f"trial {index}: trial_id must be nonempty")
@@ -56,9 +56,9 @@ def _validate(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 raise ValueError(f"trial {index}: {key} must be boolean")
         beneficial = raw["action_beneficial"]
         if beneficial is not None and type(beneficial) is not bool:
-            raise ValueError(f"trial {index}: action_beneficial must be boolean or null)
+            raise ValueError(f"trial {index}: action_beneficial must be boolean or null")
         if beneficial is not None and not raw["action_changed"]:
-            raise ValueError(f"trial {index}: action_beneficial requires action_changed)
+            raise ValueError(f"trial {index}: action_beneficial requires action_changed")
         rows.append(dict(raw))
     return rows
 
