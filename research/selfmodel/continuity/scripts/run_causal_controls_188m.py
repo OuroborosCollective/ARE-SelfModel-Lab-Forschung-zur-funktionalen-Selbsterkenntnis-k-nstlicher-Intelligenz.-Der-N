@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run matched baseline, frozen-learning and single-ablation arms from the verified 188M checkpoint."""
+# All arms start from the same immutable 188M bytes; the planner is read-only.
 from __future__ import annotations
 
 import argparse
