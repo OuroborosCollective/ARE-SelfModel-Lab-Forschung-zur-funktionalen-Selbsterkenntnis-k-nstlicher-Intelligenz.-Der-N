@@ -20,8 +20,11 @@ int main(int argc,char**argv) {
     std::string arm="adaptive_damage",snapshot="",resume="",observer="",receipt="";
     uint64_t seed=17,target=1000,checkpoint_every=1000,observer_every=100;
     int max_rounds=45,damage_interval=50000;
+    bool freeze_learning_after_resume=false;
     for(int i=1;i<argc;i++){
-      std::string key=argv[i];if(i+1>=argc)throw std::invalid_argument("missing value for "+key);
+      std::string key=argv[i];
+      if(key=="--freeze-learning-after-resume"){freeze_learning_after_resume=true;continue;}
+      if(i+1>=argc)throw std::invalid_argument("missing value for "+key);
       std::string value=argv[++i];
       if(key=="--arm")arm=value;
       else if(key=="--seed")seed=std::stoull(value);
@@ -37,7 +40,7 @@ int main(int argc,char**argv) {
       else throw std::invalid_argument("unknown option "+key);
     }
     auto summary=triad::simulate_continuous(seed,arm,target,max_rounds,damage_interval,
-                             checkpoint_every,snapshot,observer,observer_every,resume);
+                             checkpoint_every,snapshot,observer,observer_every,resume,freeze_learning_after_resume);
     std::string out="{\"schema\":\"are-selfmodel-continuity-receipt-1\",\"summary\":"+summary.to_json()
                    +",\"snapshot_sha256\":\""+file_sha(snapshot)+"\",\"observer_sha256\":\""+file_sha(observer)+"\"}\\n";
     // Emit actual JSON newline, not escaped characters in the receipt file.
