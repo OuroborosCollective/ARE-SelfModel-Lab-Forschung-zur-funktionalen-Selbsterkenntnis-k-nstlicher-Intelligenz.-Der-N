@@ -22,6 +22,7 @@ format:
 
 check-format:
 	$(RUN) pycln --check --all . --exclude "__init__.py"
+	$(RUN) black --check --diff tests/unit/test_ci_workflow_contract.py
 	$(RUN) isort --check-only --diff .
 	$(RUN) black --check .
 
