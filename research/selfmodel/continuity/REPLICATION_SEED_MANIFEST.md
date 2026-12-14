@@ -18,3 +18,5 @@ Ordered seeds:
 - 708683278
 
 Seed 17 belongs to the completed exploratory pilot and is excluded from confirmatory analysis. The seed list is frozen; no replacement seeds are allowed after outcomes are observed.
+
+Run authorization: user-approved multi-hour research; all preflight, C++ contracts and Python regression tests passed at branch head 69c99587c66f9506c2d41f5616a6a11373e566e2. The eight-seed replicated workflow is now authorized to start; no PR or merge is authorized by this entry.
