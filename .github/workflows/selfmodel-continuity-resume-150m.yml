@@ -1,4 +1,5 @@
 name: ARE SelfModel controlled 109M to 150M continuation
+# Explicitly authorized one-off continuation; historical 150M equivalence is not assumed.
 
 on:
   push:
