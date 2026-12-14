@@ -81,3 +81,5 @@ jobs:
 # Contract-only retrigger: pilot remains gated behind its explicit commit marker.
 
 # Authorized pilot launch after control-contract CI success run 49360837946.
+
+# Regression retrigger after correcting floating-point assertion tolerance.
