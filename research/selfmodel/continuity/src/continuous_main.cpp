@@ -15,6 +15,7 @@ static std::string file_sha(const std::string& path) {
   constexpr char hex[]="0123456789abcdef";std::string out;
   for(unsigned char v:dig){out+=hex[v>>4];out+=hex[v&15];}return out;
 }
+// The ablation planner is read-only and binds its plan to the loaded checkpoint.
 int main(int argc,char**argv) {
   try {
     std::string arm="adaptive_damage",snapshot="",resume="",observer="",receipt="";
