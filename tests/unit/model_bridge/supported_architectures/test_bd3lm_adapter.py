@@ -9,6 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 import torch
 
+import transformer_lens.model_bridge.supported_architectures.bd3lm as bd3lm_module
+
 from transformer_lens.config import TransformerBridgeConfig
 from transformer_lens.factories.architecture_adapter_factory import (
     ArchitectureAdapterFactory,
@@ -22,7 +24,6 @@ from transformer_lens.model_bridge.generalized_components import (
     SymbolicBridge,
     UnembeddingBridge,
 )
-import transformer_lens.model_bridge.supported_architectures.bd3lm as bd3lm_module
 from transformer_lens.model_bridge.supported_architectures.bd3lm import (
     BD3LMArchitectureAdapter,
 )
@@ -336,7 +337,7 @@ class TestBD3LMArchitectureAdapterSetup:
 
         assert hf_config.attn_backend == expected_backend
         if expected_backend == "sdpa":
-            assert adapter.cfg.attn_backend == "sdpa"  # type: ignore[attr-defined]
+            assert getattr(adapter.cfg, "attn_backend") == "sdpa"
 
     def test_setup_patches_vocab_embed(self, adapter: BD3LMArchitectureAdapter) -> None:
         # Mock model structure
