@@ -34,7 +34,7 @@ def bd3lm_bridge():
         MODEL,
         device=device,
         trust_remote_code=True,
-        hf_config_overrides={"model_length": 4, "attn_backend": "sdpa"},
+        hf_config_overrides={"model_length": 4},
     )
     yield bridge
     # Cleanup
