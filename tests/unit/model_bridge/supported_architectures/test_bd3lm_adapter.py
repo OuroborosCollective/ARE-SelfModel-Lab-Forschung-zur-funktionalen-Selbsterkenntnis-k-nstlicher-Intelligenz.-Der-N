@@ -9,8 +9,6 @@ from unittest.mock import MagicMock
 import pytest
 import torch
 
-import transformer_lens.model_bridge.supported_architectures.bd3lm as bd3lm_module
-
 from transformer_lens.config import TransformerBridgeConfig
 from transformer_lens.factories.architecture_adapter_factory import (
     ArchitectureAdapterFactory,
@@ -325,7 +323,8 @@ class TestBD3LMArchitectureAdapterSetup:
     ) -> None:
         monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
         monkeypatch.setattr(
-            bd3lm_module, "force_import_remote_class", lambda *args, **kwargs: None
+            "transformer_lens.model_bridge.supported_architectures.bd3lm.force_import_remote_class",
+            lambda *args, **kwargs: None,
         )
 
         adapter = BD3LMArchitectureAdapter(_make_cfg())
