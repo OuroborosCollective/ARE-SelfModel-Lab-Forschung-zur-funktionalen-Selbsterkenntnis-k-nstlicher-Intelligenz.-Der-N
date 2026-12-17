@@ -35,6 +35,41 @@ class MetacognitionTests(unittest.TestCase):
             1.0,
         )
 
+    def test_control_rates_keep_monitored_and_hidden_denominators_separate(self):
+        result = analyze_metacognition_trials(
+            [
+                row("m1", 0.8, True, available=True, changed=True, beneficial=True),
+                row("m2", 0.4, False, available=True, changed=False),
+                row("h1", 0.7, True, available=False, changed=True, beneficial=False),
+                row("h2", 0.3, False, available=False, changed=True, beneficial=True),
+            ]
+        )
+        control = result["control"]
+        self.assertEqual(control["action_change_rate"], 0.5)
+        self.assertEqual(control["action_change_rate_monitoring_available"], 0.5)
+        self.assertEqual(control["action_change_rate_monitoring_hidden"], 1.0)
+        self.assertEqual(control["action_change_rate_overall"], 0.75)
+        self.assertEqual(control["action_benefit_rate_among_changed_with_labels"], 1.0)
+        self.assertEqual(control["action_benefit_rate_monitoring_available"], 1.0)
+        self.assertEqual(control["action_benefit_rate_monitoring_hidden"], 0.5)
+        self.assertEqual(control["action_benefit_rate_overall"], 2 / 3)
+        self.assertEqual(control["n_action_changes"], 3)
+        self.assertEqual(control["n_action_changes_monitoring_available"], 1)
+        self.assertEqual(control["n_action_changes_monitoring_hidden"], 2)
+        self.assertEqual(control["n_benefit_labels_monitoring_available"], 1)
+        self.assertEqual(control["n_benefit_labels_monitoring_hidden"], 2)
+
+    def test_control_rates_are_none_for_empty_monitoring_cohort(self):
+        result = analyze_metacognition_trials(
+            [row("hidden", 0.5, True, available=False, changed=False)]
+        )
+        control = result["control"]
+        self.assertIsNone(control["action_change_rate_monitoring_available"])
+        self.assertEqual(control["action_change_rate_monitoring_hidden"], 0.0)
+        self.assertEqual(control["action_change_rate_overall"], 0.0)
+        self.assertIsNone(control["action_benefit_rate_monitoring_available"])
+        self.assertIsNone(control["action_benefit_rate_monitoring_hidden"])
+
     def test_perfect_forecasts_have_zero_brier_and_ece(self):
         result = analyze_metacognition_trials([row("a", 1.0, True), row("b", 0.0, False)])
         self.assertEqual(result["monitoring"]["available"]["brier_score"], 0.0)

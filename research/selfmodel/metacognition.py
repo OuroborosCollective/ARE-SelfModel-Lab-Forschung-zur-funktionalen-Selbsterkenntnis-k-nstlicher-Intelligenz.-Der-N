@@ -122,9 +122,11 @@ def analyze_metacognition_trials(
 ) -> dict[str, Any]:
     """Separate forecast monitoring from subsequent action/control behaviour.
 
-    Group differences are descriptive. A causal control claim requires a
-    preregistered randomized assignment, independent units, and audited runtime
-    evidence outside this scorer.
+    The legacy action_change_rate and benefit-rate fields refer only to trials
+    where monitoring was available. Explicit monitored, hidden, and overall
+    rates make the denominators visible. Group differences remain descriptive.
+    A causal control claim requires preregistered randomization, independent
+    units, and audited runtime evidence outside this scorer.
     """
     if type(bins) is not int or bins < 2 or bins > 100:
         raise ValueError("bins must be an integer between 2 and 100")
@@ -132,10 +134,16 @@ def analyze_metacognition_trials(
     monitoring = [r for r in rows if r["monitoring_available"]]
     hidden = [r for r in rows if not r["monitoring_available"]]
     changed = [r for r in rows if r["action_changed"]]
-    assessed = [r for r in changed if r["action_beneficial"] is not None]
 
     def rate(items: list[dict[str, Any]], key: str) -> float | None:
         return statistics.mean(int(r[key]) for r in items) if items else None
+
+    def benefit_rate(items: list[dict[str, Any]]) -> float | None:
+        assessed = [r for r in items if r["action_changed"] and r["action_beneficial"] is not None]
+        return rate(assessed, "action_beneficial")
+
+    def change_rate(items: list[dict[str, Any]]) -> float | None:
+        return rate(items, "action_changed")
 
     return {
         "status": "descriptive_only",
@@ -145,10 +153,28 @@ def analyze_metacognition_trials(
             "hidden": _calibration(hidden, bins),
         },
         "control": {
-            "action_change_rate": rate(monitoring, "action_changed"),
-            "action_benefit_rate_among_changed_with_labels": rate(assessed, "action_beneficial"),
+            # Backward-compatible keys: denominator is monitoring-available trials.
+            "action_change_rate": change_rate(monitoring),
+            "action_benefit_rate_among_changed_with_labels": benefit_rate(monitoring),
+            # Explicit denominators prevent mixing monitored and hidden trials.
+            "action_change_rate_monitoring_available": change_rate(monitoring),
+            "action_change_rate_monitoring_hidden": change_rate(hidden),
+            "action_change_rate_overall": change_rate(rows),
+            "action_benefit_rate_monitoring_available": benefit_rate(monitoring),
+            "action_benefit_rate_monitoring_hidden": benefit_rate(hidden),
+            "action_benefit_rate_overall": benefit_rate(rows),
             "n_action_changes": len(changed),
-            "n_benefit_labels": len(assessed),
+            "n_action_changes_monitoring_available": sum(r["action_changed"] for r in monitoring),
+            "n_action_changes_monitoring_hidden": sum(r["action_changed"] for r in hidden),
+            "n_benefit_labels_monitoring_available": sum(
+                r["action_changed"] and r["action_beneficial"] is not None for r in monitoring
+            ),
+            "n_benefit_labels_monitoring_hidden": sum(
+                r["action_changed"] and r["action_beneficial"] is not None for r in hidden
+            ),
+            "n_benefit_labels": sum(
+                r["action_changed"] and r["action_beneficial"] is not None for r in rows
+            ),
         },
         "interpretation_limit": (
             "Forecast calibration measures predictive monitoring, not privileged "

@@ -29,6 +29,8 @@ Primär deskriptiv: Rate positiver Selbstaussagen je Arm, Fehlalarmrate bei Sham
 
 Sekundär: Vergleich mit input-only Baseline und kausale Ablationen/Activation-Patching. Die Unterscheidung zwischen **Korrelation**, **kausalem Aktivierungseinfluss** und **Bewusstseinserleben** bleibt im Bericht verpflichtend.
 
+Für die separate Metakognitionsauswertung müssen Aktionsänderungs- und Nutzenraten ihre Bezugsgruppe explizit benennen: Monitoring verfügbar, Monitoring verborgen oder Gesamtmenge. Die rückwärtskompatiblen Felder `action_change_rate` und `action_benefit_rate_among_changed_with_labels` beziehen sich nur auf Versuche mit verfügbarem Monitoring. Nutzenraten zählen ausschließlich geänderte Aktionen mit vorhandenem Nutzenlabel; bei leerer Bezugsgruppe wird `null` statt einer künstlichen Nullrate ausgegeben.
+
 ## 5. Evidenz- und Sicherheitsregeln
 
 - Keine erfundenen Modellläufe, Scores, Serverzugriffe oder HF-Schreibbestätigungen.
