@@ -6,6 +6,7 @@ on:
       - diagnostics/bd3lm-isolated-2026-12-17
     paths:
       - .github/workflows/bd3lm-diagnostic.yml
+      - tests/integration/model_bridge/test_bd3lm_adapter.py
 
 permissions:
   contents: read
