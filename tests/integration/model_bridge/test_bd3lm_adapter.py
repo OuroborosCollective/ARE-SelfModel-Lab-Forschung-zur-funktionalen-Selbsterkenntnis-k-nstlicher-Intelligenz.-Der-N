@@ -34,7 +34,7 @@ def bd3lm_bridge():
         MODEL,
         device=device,
         trust_remote_code=True,
-        hf_config_overrides={"model_length": 4},
+        hf_config_overrides={"model_length": 4, "attn_backend": "sdpa"},
     )
     yield bridge
     # Cleanup
@@ -53,6 +53,13 @@ class TestBD3LMBridgeCreation:
 
     def test_adapter_type(self, bd3lm_bridge: TransformerBridge) -> None:
         assert isinstance(bd3lm_bridge.adapter, BD3LMArchitectureAdapter)
+
+    def test_sdpa_was_selected_in_hf_config_before_model_construction(
+        self, bd3lm_bridge: TransformerBridge
+    ) -> None:
+        # prepare_model changes block attributes after construction; the HF config
+        # must independently retain this value to prove the constructor saw SDPA.
+        assert bd3lm_bridge.original_model.config.attn_backend == "sdpa"
 
 
 class TestBD3LMForwardPass:
