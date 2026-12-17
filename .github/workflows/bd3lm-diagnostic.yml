@@ -1,0 +1,58 @@
+name: BD3LM Isolated Diagnostic
+
+on:
+  push:
+    branches:
+      - diagnostics/bd3lm-isolated-2026-12-17
+    paths:
+      - .github/workflows/bd3lm-diagnostic.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bd3lm-isolated-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  bd3lm:
+    name: BD3LM adapter isolated tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.9.18"
+          python-version: "3.11"
+          activate-environment: true
+          enable-cache: true
+      - name: Re-use Hugging Face model cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: ${{ runner.os }}-huggingface-bd3lm-diagnostic-v1
+      - name: Install project dependencies
+        run: |
+          uv lock --check
+          uv sync --extra inspect
+      - name: Authenticate Hugging Face when token is available
+        if: env.HF_TOKEN != ''
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
+      - name: Run only the BD3LM adapter integration file
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          set -o pipefail
+          uv run pytest tests/integration/model_bridge/test_bd3lm_adapter.py -m slow -vv -s --tb=long --reruns 0 --durations=25 2>&1 | tee bd3lm-pytest.log
+      - name: Upload complete pytest output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bd3lm-isolated-pytest-log
+          path: bd3lm-pytest.log
+          if-no-files-found: warn
+          retention-days: 14
