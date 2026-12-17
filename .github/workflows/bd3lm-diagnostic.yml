@@ -45,6 +45,10 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
+      - name: Check formatting and types
+        run: |
+          make check-format
+          uv run mypy .
       - name: Run BD3LM unit regression and real-model integration tests
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
