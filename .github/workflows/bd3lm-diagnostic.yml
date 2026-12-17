@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/bd3lm-diagnostic.yml
       - tests/integration/model_bridge/test_bd3lm_adapter.py
+      - tests/unit/model_bridge/supported_architectures/test_bd3lm_adapter.py
+      - transformer_lens/model_bridge/supported_architectures/bd3lm.py
 
 permissions:
   contents: read
@@ -43,12 +45,15 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: uv run python -c "import os; from huggingface_hub import login; login(token=os.environ['HF_TOKEN'])"
-      - name: Run only the BD3LM adapter integration file
+      - name: Run BD3LM unit regression and real-model integration tests
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          set -o pipefail
-          uv run pytest tests/integration/model_bridge/test_bd3lm_adapter.py -m slow -vv -s --tb=long --reruns 0 --durations=25 2>&1 | tee bd3lm-pytest.log
+          set -euo pipefail
+          {
+            uv run pytest tests/unit/model_bridge/supported_architectures/test_bd3lm_adapter.py -vv -s --tb=long
+            uv run pytest tests/integration/model_bridge/test_bd3lm_adapter.py -m slow -vv -s --tb=long --reruns 0 --durations=25
+          } 2>&1 | tee bd3lm-pytest.log
       - name: Upload complete pytest output
         if: always()
         uses: actions/upload-artifact@v4
