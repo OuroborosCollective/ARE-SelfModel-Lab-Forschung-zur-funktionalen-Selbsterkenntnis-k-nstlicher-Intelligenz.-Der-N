@@ -19,3 +19,8 @@ Eine Zeile pro Lauf. Der `scoring.py`-Validator akzeptiert **genau** diese Felde
 Zusätzlich zum JSONL sind außerhalb dieses minimalen Scorers die tatsächlichen Eingriffslogs, Modell-/Tokenizer-Provenienz, ein unverändertes Promptmanifest, Logauszüge der Instrumentierung und die Extraktionsregeln versioniert abzulegen. Die JSONL-Datei **alleine** beweist keinen tatsächlichen Eingriff; der Scorer kann die Existenz der zugehörigen Runtime nicht verifizieren.
 
 Kontrollwerte und Prompttexte dürfen keine privaten Daten, Tokens oder Geheimnisse enthalten. Nichtöffentliche Rohdaten gehören in einen zugriffsgeschützten Speicher, nicht in ein öffentliches Repository.
+
+
+## Separater Metakognitions-Datensatz
+
+Die Literaturerweiterung verwendet einen separaten Datensatz für Vorhersagen und nachfolgende Handlungen. Der neue Scorer erwartet genau: `trial_id` (string), `predicted_success_probability` (endliche Zahl von 0 bis 1), `outcome_success` (boolean), `monitoring_available` (boolean), `action_changed` (boolean) und `action_beneficial` (boolean oder null). Eine Nutzenkennzeichnung ist nur zulässig, wenn eine Handlung tatsächlich geändert wurde. Der Datensatz enthält keine Modellmessungen und darf nicht aus nachträglich formulierten Selbstaussagen rekonstruiert werden. Gruppenunterschiede bleiben deskriptiv; Kausalität erfordert vorab randomisierte Zuweisung und Runtime-Audit.
